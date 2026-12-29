@@ -1,6 +1,7 @@
 import './styles.css';
 import { PROJECTS, PROMPT_SUGGESTIONS, AGE_GROUPS, SKILL_LEVELS } from './data/projects.js';
 import { CURRICULUM_MODULES, REFERENCE_CURRICULA, RANCHO_AGE_TRACKS } from './data/curricula.js';
+import { AI_AGE_TRACKS } from './data/aiModules.js';
 import { ROBOTICS_EXPLORER_SYLLABUS, SYLLABUS_GROUPS } from './data/roboticsSyllabus.js';
 import { adaptProjectForGrade, generateProjectFromPrompt } from './data/generator.js';
 import { Stem3DViewer } from './three/viewer.js';
@@ -12,6 +13,8 @@ import {
   renderVisualStepTimeline,
   renderUnitJourneyCards,
   renderLevel1MechanicsModule,
+  renderAILabModule,
+  renderAISyllabusPanel,
 } from './ui/infographics.js';
 
 const STORAGE_KEY = 'stemcraft_custom_projects_v1';
@@ -756,6 +759,8 @@ function getArchetypeEmoji(arch) {
       camcrank: '🥚',
       linkage: '✂️',
       rackpinion: '🪜',
+      emotioncam: '😊',
+      neuralnet: '🕸️',
       rover: '🛞',
       soccer: '⚽',
       sorter: '♻️',
@@ -1031,9 +1036,9 @@ function renderDomainSection(domainKey) {
       <img class="domain-hero-art" src="${meta.img}" alt="${esc(meta.title)} illustration" />
     </div>
     ${
-      domainKey === 'robotics'
+      domainKey === 'robotics' || domainKey === 'ai'
         ? `<div class="rancho-age-grid">
-             ${RANCHO_AGE_TRACKS.map(
+             ${(domainKey === 'ai' ? AI_AGE_TRACKS : RANCHO_AGE_TRACKS).map(
                (r) => `
                <button type="button" class="rancho-age-card ${state.filterAge === r.age ? 'active' : ''}" data-rancho-age="${esc(r.age)}" style="--r-color:${r.color};--r-bg:${r.bg};">
                  <div class="rancho-age-top">
@@ -1049,8 +1054,10 @@ function renderDomainSection(domainKey) {
     }
     <div id="${domainKey}-age-level-filters"></div>
     ${domainKey === 'robotics' || domainKey === 'stem' ? `<div id="${domainKey}-level1-mechanics-slot"></div>` : ''}
+    ${domainKey === 'ai' ? `<div id="ai-lab-slot"></div>` : ''}
     <div class="project-grid" id="grid-${domainKey}"></div>
     ${domainKey === 'robotics' ? '<div id="robotics-syllabus-slot"></div>' : ''}
+    ${domainKey === 'ai' ? '<div id="ai-syllabus-slot"></div>' : ''}
   `;
 
   const syncDomainMechanics = () => {
@@ -1085,6 +1092,10 @@ function renderDomainSection(domainKey) {
   });
   if (domainKey === 'robotics') {
     renderRoboticsSyllabusPanel('robotics-syllabus-slot');
+  }
+  if (domainKey === 'ai') {
+    renderAILabModule('ai-lab-slot', (pid) => openProjectInStudio(pid));
+    renderAISyllabusPanel('ai-syllabus-slot', (pid) => openProjectInStudio(pid));
   }
 }
 
@@ -1146,6 +1157,7 @@ function renderCurriculumView() {
     </div>
 
     <div id="curriculum-syllabus-slot"></div>
+    <div id="curriculum-ai-syllabus-slot"></div>
 
     <table class="curr-source-table">
       <thead>
@@ -1182,6 +1194,7 @@ function renderCurriculumView() {
   });
   document.getElementById('curr-add-btn')?.addEventListener('click', () => openImportModal('robotics'));
   renderRoboticsSyllabusPanel('curriculum-syllabus-slot');
+  renderAISyllabusPanel('curriculum-ai-syllabus-slot', (pid) => openProjectInStudio(pid));
 }
 
 function openProjectInStudio(projectId) {

@@ -1,4 +1,5 @@
 import { PARALLEL_FOUNDATIONS } from '../data/mechanicsModules.js';
+import { AI_SYLLABUS_MODULES } from '../data/aiModules.js';
 
 function esc(s) {
   return String(s ?? '')
@@ -128,6 +129,18 @@ const FLOW_BY_ARCHETYPE = {
     { icon: '↔️', title: 'SLIDE LINE', sub: 'Open / Shut', color: '#0f766e', bg: '#e9f6f4', tip: 'Rotary spin becomes exact left-to-right linear travel (gates & steering!).' },
     { icon: '🔩', title: 'WORM BONUS', sub: 'High Torque', color: '#15803d', bg: '#f0fdf4', tip: 'Spiral worm gears lock heavy loads in place so arms never drop backward!' },
   ],
+  emotioncam: [
+    { icon: '📷', title: 'SCAN FACE', sub: 'Webcam Lens', color: '#1d5fd6', bg: '#edf3fd', tip: 'PictoBlox / mBlock webcam reads 68 landmarks around eyes, brows & mouth.' },
+    { icon: '😊', title: 'EMOTION', sub: 'Happy / Surp', color: '#d94826', bg: '#fdf0ec', tip: 'Measures smile curve and eyebrow height to classify mood %.' },
+    { icon: '🧩', title: 'AI BLOCKS', sub: 'If Happy →', color: '#0f766e', bg: '#e9f6f4', tip: 'Visual blocks choose sprite reaction & hardware mood code.' },
+    { icon: '🌈', title: 'GLOW LED', sub: 'Matrix + Ring', color: '#15803d', bg: '#f0fdf4', tip: 'Lights RGB halo green/amber and draws matching emoji on LED screen!' },
+  ],
+  neuralnet: [
+    { icon: '🔤', title: 'INPUTS', sub: '4 Nodes', color: '#0891b2', bg: '#ecfeff', tip: 'Encodes speech tokens, text prompts & camera features as numbers.' },
+    { icon: '🕸️', title: 'HIDDEN', sub: 'Synaptic W', color: '#d94826', bg: '#fdf0ec', tip: 'Layers multiply weights & attention scores to discover deep patterns.' },
+    { icon: '⚖️', title: 'LOGITS', sub: 'Confidence %', color: '#d97706', bg: '#fffbeb', tip: 'Scores every candidate class or next token probability.' },
+    { icon: '🗣️', title: 'AI OUTPUT', sub: 'Gemini / TTS', color: '#15803d', bg: '#f0fdf4', tip: 'Delivers final smart answer, translation, or Speech Symphony voice!' },
+  ],
 };
 
 export function renderHowItWorksFlow(project) {
@@ -162,7 +175,10 @@ export function renderHowItWorksFlow(project) {
 export function getPartVisual(partId, name = '') {
   const s = `${partId} ${name}`.toLowerCase();
   if (/battery|lipo|power|supply/.test(s)) return { icon: '🔋', bg: '#fef2f2', color: '#dc2626' };
-  if (/arduino|esp32|controller|sbc|flight/.test(s)) return { icon: '🧠', bg: '#e9f6f4', color: '#0f766e' };
+  if (/arduino|esp32|controller|sbc|flight|bridge/.test(s)) return { icon: '🧠', bg: '#e9f6f4', color: '#0f766e' };
+  if (/input/.test(s)) return { icon: '🔤', bg: '#ecfeff', color: '#0891b2' };
+  if (/hidden/.test(s)) return { icon: '🕸️', bg: '#fdf0ec', color: '#d94826' };
+  if (/output/.test(s)) return { icon: '🗣️', bg: '#f0fdf4', color: '#15803d' };
   if (/driver|l298|relay|esc/.test(s)) return { icon: '⚡', bg: '#fff7ed', color: '#ea580c' };
   if (/fulcrum|pivot/.test(s)) return { icon: '🔺', bg: '#edf3fd', color: '#1d5fd6' };
   if (/beam|lever|pipe/.test(s)) return { icon: '📏', bg: '#fdf0ec', color: '#d94826' };
@@ -908,5 +924,570 @@ export function renderLevel1MechanicsModule(containerId, onLaunchProject) {
 
   draw();
 }
+
+/* ==================== INTERACTIVE AI LAB™ STUDIO (PICTOBLOX / TEACHABLE / GEMINI) ==================== */
+let activeCamStream = null;
+let activeCamRaf = null;
+
+function stopAiWebcam() {
+  if (activeCamRaf) {
+    cancelAnimationFrame(activeCamRaf);
+    activeCamRaf = null;
+  }
+  if (activeCamStream) {
+    activeCamStream.getTracks().forEach((t) => t.stop());
+    activeCamStream = null;
+  }
+}
+
+export function renderAILabModule(containerId, onLaunchProject) {
+  const root = document.getElementById(containerId);
+  if (!root) return;
+  stopAiWebcam();
+
+  const ui = {
+    camActive: false,
+    camStatus: 'Sample Face Mode (Click "Turn On Camera" for live webcam!)',
+    mood: 'happy', // happy | surprised | calm | curious
+    tmSamplesA: 12,
+    tmSamplesB: 12,
+    tmTrained: true,
+    tmTestClass: 'A', // A | B | mix
+    nlpPreset: 'sentiment',
+    nlpInput: 'I loved building the obstacle rover with my friends!',
+  };
+
+  const MOOD_SCORES = {
+    happy: [
+      { label: '😊 Happy', pct: 94, color: '#16a34a' },
+      { label: '😮 Surprised', pct: 4, color: '#f59e0b' },
+      { label: '🤔 Curious', pct: 2, color: '#2563eb' },
+    ],
+    surprised: [
+      { label: '😮 Surprised', pct: 91, color: '#f59e0b' },
+      { label: '😊 Happy', pct: 6, color: '#16a34a' },
+      { label: '🤔 Curious', pct: 3, color: '#2563eb' },
+    ],
+    curious: [
+      { label: '🤔 Curious', pct: 88, color: '#2563eb' },
+      { label: '😎 Calm', pct: 8, color: '#0f766e' },
+      { label: '😊 Happy', pct: 4, color: '#16a34a' },
+    ],
+    calm: [
+      { label: '😎 Calm', pct: 90, color: '#0f766e' },
+      { label: '🤔 Curious', pct: 7, color: '#2563eb' },
+      { label: '😊 Happy', pct: 3, color: '#16a34a' },
+    ],
+  };
+
+  function computeNlpOutput(text) {
+    const q = (text || '').trim();
+    const low = q.toLowerCase();
+    const tokens = q.split(/\s+/).filter(Boolean).slice(0, 7);
+    if (/translat|spanish|hindi|french/.test(low)) {
+      return {
+        tag: 'AI Genius · Thunkable Translator',
+        score: '3 Languages Ready 🌐',
+        reply: 'English: "Hello Robot" → Hindi: "नमस्ते रोबोट" · Spanish: "¡Hola Robot!" · French: "Bonjour Robot!"',
+        tokens,
+      };
+    }
+    if (/explain|quiz|neural|gemini|how|why/.test(low)) {
+      return {
+        tag: 'AI Expert · Gemini Prompt Engine',
+        score: 'Grade-Matched ✨',
+        reply: 'Think of a Neural Network like a team of kids passing clues: Input eyes spot pixels → Hidden helpers find patterns → Output shouts the answer!',
+        tokens,
+      };
+    }
+    const isPos = /love|cool|great|fun|awesome|happy|wow|good|best/.test(low);
+    const isNeg = /hard|stuck|sad|bad|boring|fail/.test(low);
+    return {
+      tag: 'Hugging Face · NLP Sentiment',
+      score: isPos ? 'Positive (96% 😊)' : isNeg ? 'Needs Hint (78% 💡)' : 'Neutral / Curious (84% 🤔)',
+      reply: isPos
+        ? 'Sentiment Engine detected excitement! Unlocking next bonus robotics challenge.'
+        : isNeg
+        ? 'Detected frustration — switching AI Tutor to step-by-step visual hint mode!'
+        : 'Balanced factual tone detected. Ready for your next experiment or question!',
+      tokens,
+    };
+  }
+
+  function paintCanvasOverlay(canvas, video, isLive) {
+    if (!canvas) return;
+    const ctx2d = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx2d.clearRect(0, 0, w, h);
+
+    if (isLive && video && video.readyState >= 2) {
+      ctx2d.save();
+      ctx2d.translate(w, 0);
+      ctx2d.scale(-1, 1);
+      ctx2d.drawImage(video, 0, 0, w, h);
+      ctx2d.restore();
+    } else {
+      // Stylized vector face-mesh studio backdrop
+      const grad = ctx2d.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#0f172a');
+      grad.addColorStop(1, '#1e293b');
+      ctx2d.fillStyle = grad;
+      ctx2d.fillRect(0, 0, w, h);
+
+      // Subtle sensor grid
+      ctx2d.strokeStyle = 'rgba(56, 189, 248, 0.12)';
+      ctx2d.lineWidth = 1;
+      for (let gx = 24; gx < w; gx += 28) {
+        ctx2d.beginPath(); ctx2d.moveTo(gx, 0); ctx2d.lineTo(gx, h); ctx2d.stroke();
+      }
+      for (let gy = 20; gy < h; gy += 24) {
+        ctx2d.beginPath(); ctx2d.moveTo(0, gy); ctx2d.lineTo(w, gy); ctx2d.stroke();
+      }
+
+      // Face circle & glowing PictoBlox landmarks
+      const cx = w / 2;
+      const cy = h / 2 + 4;
+      ctx2d.fillStyle = 'rgba(56, 189, 248, 0.12)';
+      ctx2d.strokeStyle = '#38bdf8';
+      ctx2d.lineWidth = 2;
+      ctx2d.beginPath();
+      ctx2d.ellipse(cx, cy, 42, 50, 0, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.stroke();
+
+      // Eyes + Brows
+      const browLift = ui.mood === 'surprised' ? -8 : ui.mood === 'curious' ? -4 : 0;
+      ctx2d.fillStyle = '#38bdf8';
+      [-16, 16].forEach((ox) => {
+        ctx2d.beginPath();
+        ctx2d.arc(cx + ox, cy - 10, ui.mood === 'surprised' ? 5.5 : 4.2, 0, Math.PI * 2);
+        ctx2d.fill();
+        ctx2d.strokeStyle = '#facc15';
+        ctx2d.lineWidth = 2.5;
+        ctx2d.beginPath();
+        ctx2d.moveTo(cx + ox - 9, cy - 22 + browLift);
+        ctx2d.lineTo(cx + ox + 9, cy - 22 + (ui.mood === 'curious' && ox > 0 ? -7 : browLift));
+        ctx2d.stroke();
+      });
+
+      // Mouth based on selected mood
+      ctx2d.strokeStyle = '#22c55e';
+      ctx2d.lineWidth = 3.2;
+      ctx2d.beginPath();
+      if (ui.mood === 'happy') {
+        ctx2d.arc(cx, cy + 10, 17, 0.15 * Math.PI, 0.85 * Math.PI);
+      } else if (ui.mood === 'surprised') {
+        ctx2d.ellipse(cx, cy + 20, 8, 11, 0, 0, Math.PI * 2);
+      } else if (ui.mood === 'curious') {
+        ctx2d.moveTo(cx - 12, cy + 20);
+        ctx2d.quadraticCurveTo(cx, cy + 15, cx + 14, cy + 22);
+      } else {
+        ctx2d.moveTo(cx - 13, cy + 20);
+        ctx2d.lineTo(cx + 13, cy + 20);
+      }
+      ctx2d.stroke();
+    }
+
+    // Tracking bounding box overlay
+    ctx2d.strokeStyle = '#22c55e';
+    ctx2d.lineWidth = 2;
+    ctx2d.strokeRect(w / 2 - 58, h / 2 - 58, 116, 122);
+    ctx2d.fillStyle = '#22c55e';
+    ctx2d.fillRect(w / 2 - 58, h / 2 - 74, 116, 16);
+    ctx2d.fillStyle = '#052e16';
+    ctx2d.font = 'bold 10px Space Grotesk, sans-serif';
+    const topMood = MOOD_SCORES[ui.mood][0];
+    ctx2d.fillText(`${topMood.label} ${topMood.pct}%`, w / 2 - 52, h / 2 - 62);
+  }
+
+  async function toggleCamera() {
+    if (ui.camActive) {
+      stopAiWebcam();
+      ui.camActive = false;
+      ui.camStatus = 'Camera off · Testing Sample Face Mesh';
+      draw();
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      ui.camStatus = 'Webcam API unavailable here · Use Sample Expression presets!';
+      draw();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 320, height: 240 }, audio: false });
+      activeCamStream = stream;
+      ui.camActive = true;
+      ui.camStatus = 'LIVE Webcam Active · Frames stay 100% local in your browser!';
+      draw();
+      const video = document.getElementById('ai-cam-video');
+      const canvas = document.getElementById('ai-cam-canvas');
+      if (video && canvas) {
+        video.srcObject = stream;
+        await video.play();
+        const loop = () => {
+          if (!ui.camActive) return;
+          paintCanvasOverlay(canvas, video, true);
+          activeCamRaf = requestAnimationFrame(loop);
+        };
+        activeCamRaf = requestAnimationFrame(loop);
+      }
+    } catch {
+      ui.camActive = false;
+      ui.camStatus = 'Camera permission blocked · Using interactive Sample Face mode!';
+      draw();
+    }
+  }
+
+  function draw() {
+    const scores = MOOD_SCORES[ui.mood];
+    const nlp = computeNlpOutput(ui.nlpInput);
+
+    // Teachable machine bar calculation
+    const tmRatio = Math.min(0.98, 0.72 + Math.min(ui.tmSamplesA, ui.tmSamplesB) * 0.02);
+    const pctA = ui.tmTestClass === 'A' ? Math.round(tmRatio * 100) : ui.tmTestClass === 'B' ? Math.round((1 - tmRatio) * 100) : 52;
+    const pctB = 100 - pctA;
+
+    root.innerHTML = `
+      <section class="l1-mechanics-wrap ai-lab-wrap">
+        <div class="l1-header-row">
+          <div>
+            <span class="domain-tag ai" style="margin-bottom:6px;">AI Genius (M1–M8) &amp; AI Expert (M1–M8) · Ages 7–17</span>
+            <h3>🧠 Interactive AI Discovery Studio — Try Vision, Teachable ML &amp; LLMs Live!</h3>
+            <p>Instead of reading long AI textbooks, test face emotion recognition, train your own 2-class classifier, and run live Speech + Gemini prompt experiments right here!</p>
+          </div>
+          <span class="l1-badge-pill">PictoBlox · Teachable Machine · Gemini</span>
+        </div>
+
+        <div class="exp-cards-grid ai-lab-grid">
+          <!-- LAB 1: LIVE PICTOBLOX / MBLOCK EMOTION CAMERA -->
+          <article class="exp-card">
+            <div class="exp-card-top">
+              <span class="exp-pill" style="--ep-c:#1d5fd6;--ep-bg:#edf3fd;">Ages 7–10 · PictoBlox &amp; mBlock</span>
+              <strong>📷 Emotion &amp; Face Vision Lab</strong>
+            </div>
+            <div class="ai-cam-stage">
+              <video id="ai-cam-video" playsinline muted style="display:none;"></video>
+              <canvas id="ai-cam-canvas" width="280" height="156" class="ai-cam-canvas"></canvas>
+            </div>
+            <div class="exp-mini-controls" style="justify-content:space-between;">
+              <button type="button" class="btn btn-sm btn-primary" id="btn-ai-camera">${ui.camActive ? '⏹ Stop Camera' : '📷 Turn On Camera'}</button>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                ${[
+                  ['happy', '😊'],
+                  ['surprised', '😮'],
+                  ['curious', '🤔'],
+                  ['calm', '😎'],
+                ]
+                  .map(([k, em]) => `<button type="button" class="exp-chip ${ui.mood === k ? 'active' : ''}" data-ai-mood="${k}">${em}</button>`)
+                  .join('')}
+              </div>
+            </div>
+            <div class="ai-prob-bars">
+              ${scores
+                .map(
+                  (s) => `
+                <div class="ai-prob-row">
+                  <span>${s.label}</span>
+                  <div class="ai-prob-track"><div class="ai-prob-fill" style="width:${s.pct}%;background:${s.color};"></div></div>
+                  <strong>${s.pct}%</strong>
+                </div>`
+                )
+                .join('')}
+            </div>
+            <div class="ai-block-preview">if expression = <span>${esc(scores[0].label)}</span> → glow RGB &amp; cheer!</div>
+            <div style="font-size:10.5px;color:var(--ink-muted);">${esc(ui.camStatus)}</div>
+            <button type="button" class="btn btn-sm" style="width:100%;" data-ai-launch="pictoblox-emotion-detector">Open Emotion Studio 3D →</button>
+          </article>
+
+          <!-- LAB 2: TEACHABLE MACHINE TRAINER -->
+          <article class="exp-card">
+            <div class="exp-card-top">
+              <span class="exp-pill" style="--ep-c:#0f766e;--ep-bg:#e9f6f4;">Ages 7–13 · Teachable Machine</span>
+              <strong>🤖 Train Your Own Classifier</strong>
+            </div>
+            <div class="tm-classes-row">
+              <div class="tm-class-box">
+                <div class="tm-class-title">Class A: 👍 Jump Pose</div>
+                <div class="tm-sample-cnt">${ui.tmSamplesA} image samples</div>
+                <button type="button" class="exp-chip" data-tm-add="A">+ Add 5 Samples</button>
+              </div>
+              <div class="tm-class-box">
+                <div class="tm-class-title">Class B: ✋ Shield Stop</div>
+                <div class="tm-sample-cnt">${ui.tmSamplesB} image samples</div>
+                <button type="button" class="exp-chip" data-tm-add="B">+ Add 5 Samples</button>
+              </div>
+            </div>
+            <div class="exp-toggles">
+              <button type="button" class="exp-tab ${ui.tmTestClass === 'A' ? 'active' : ''}" data-tm-test="A">Test 👍 Pose</button>
+              <button type="button" class="exp-tab ${ui.tmTestClass === 'B' ? 'active' : ''}" data-tm-test="B">Test ✋ Stop</button>
+              <button type="button" class="exp-tab ${ui.tmTestClass === 'mix' ? 'active' : ''}" data-tm-test="mix">Test Ambiguous 🤷</button>
+            </div>
+            <div class="ai-prob-bars">
+              <div class="ai-prob-row">
+                <span>👍 Class A</span>
+                <div class="ai-prob-track"><div class="ai-prob-fill" style="width:${pctA}%;background:#0f766e;"></div></div>
+                <strong>${pctA}%</strong>
+              </div>
+              <div class="ai-prob-row">
+                <span>✋ Class B</span>
+                <div class="ai-prob-track"><div class="ai-prob-fill" style="width:${pctB}%;background:#d94826;"></div></div>
+                <strong>${pctB}%</strong>
+              </div>
+            </div>
+            <div class="exp-readout">
+              <span>Scratch Prediction</span>
+              <strong>${pctA >= 80 ? 'Class A: JUMP!' : pctB >= 80 ? 'Class B: STOP!' : 'Low Confidence (Add Data!)'}</strong>
+            </div>
+            <button type="button" class="btn btn-sm" style="width:100%;" data-ai-launch="teachable-pose-game">Open Teachable Game 3D →</button>
+          </article>
+
+          <!-- LAB 3: SPEECH SYMPHONY + HUGGING FACE NLP + GEMINI PROMPT -->
+          <article class="exp-card">
+            <div class="exp-card-top">
+              <span class="exp-pill" style="--ep-c:#d94826;--ep-bg:#fdf0ec;">Ages 11–17 · Hugging Face &amp; Gemini</span>
+              <strong>🗣️ NLP, Speech &amp; Prompt Lab</strong>
+            </div>
+            <div class="exp-toggles">
+              <button type="button" class="exp-tab ${ui.nlpPreset === 'sentiment' ? 'active' : ''}" data-nlp-preset="sentiment">Sentiment</button>
+              <button type="button" class="exp-tab ${ui.nlpPreset === 'translate' ? 'active' : ''}" data-nlp-preset="translate">Translator</button>
+              <button type="button" class="exp-tab ${ui.nlpPreset === 'gemini' ? 'active' : ''}" data-nlp-preset="gemini">Gemini Prompt</button>
+            </div>
+            <textarea id="ai-nlp-input" class="ai-nlp-box" rows="2" aria-label="AI prompt test input">${esc(ui.nlpInput)}</textarea>
+            <div class="ai-tokens-row">
+              ${nlp.tokens.map((tk) => `<span class="ai-token-pill">${esc(tk)}</span>`).join('')}
+            </div>
+            <div class="ai-reply-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+                <span style="font-size:10.5px;font-weight:700;color:var(--ai);">${esc(nlp.tag)}</span>
+                <span class="age-pill">${esc(nlp.score)}</span>
+              </div>
+              <div style="font-size:11.5px;line-height:1.4;color:var(--ink);">${esc(nlp.reply)}</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-sm" id="btn-ai-speak" style="flex:1;">🔊 Speak Reply (TTS)</button>
+              <button type="button" class="btn btn-sm btn-primary" style="flex:1;" data-ai-launch="gemini-speech-neural-hub">Open Neural 3D →</button>
+            </div>
+          </article>
+        </div>
+      </section>
+    `;
+
+    const canvas = document.getElementById('ai-cam-canvas');
+    if (!ui.camActive) paintCanvasOverlay(canvas, null, false);
+
+    document.getElementById('btn-ai-camera')?.addEventListener('click', toggleCamera);
+
+    root.querySelectorAll('[data-ai-mood]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ui.mood = btn.dataset.aiMood;
+        if (ui.camActive) {
+          stopAiWebcam();
+          ui.camActive = false;
+          ui.camStatus = `Testing ${MOOD_SCORES[ui.mood][0].label} sample face mesh`;
+        }
+        draw();
+      });
+    });
+
+    root.querySelectorAll('[data-tm-add]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.tmAdd === 'A') ui.tmSamplesA += 5;
+        else ui.tmSamplesB += 5;
+        draw();
+      });
+    });
+
+    root.querySelectorAll('[data-tm-test]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ui.tmTestClass = btn.dataset.tmTest;
+        draw();
+      });
+    });
+
+    root.querySelectorAll('[data-nlp-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.nlpPreset;
+        ui.nlpPreset = p;
+        ui.nlpInput =
+          p === 'translate'
+            ? 'Translate Hello Robot to Hindi and Spanish'
+            : p === 'gemini'
+            ? 'Explain how neural networks work for Grade 6'
+            : 'I loved building the obstacle rover with my friends!';
+        draw();
+      });
+    });
+
+    document.getElementById('ai-nlp-input')?.addEventListener('input', (e) => {
+      ui.nlpInput = e.target.value;
+      const box = root.querySelector('.ai-reply-card');
+      const tokRow = root.querySelector('.ai-tokens-row');
+      const next = computeNlpOutput(ui.nlpInput);
+      if (tokRow) tokRow.innerHTML = next.tokens.map((tk) => `<span class="ai-token-pill">${esc(tk)}</span>`).join('');
+      if (box) {
+        box.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+            <span style="font-size:10.5px;font-weight:700;color:var(--ai);">${esc(next.tag)}</span>
+            <span class="age-pill">${esc(next.score)}</span>
+          </div>
+          <div style="font-size:11.5px;line-height:1.4;color:var(--ink);">${esc(next.reply)}</div>
+        `;
+      }
+    });
+
+    document.getElementById('btn-ai-speak')?.addEventListener('click', () => {
+      const text = computeNlpOutput(ui.nlpInput).reply;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+      }
+    });
+
+    root.querySelectorAll('[data-ai-launch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stopAiWebcam();
+        onLaunchProject?.(btn.dataset.aiLaunch);
+      });
+    });
+  }
+
+  draw();
+}
+
+export function renderAISyllabusPanel(containerId, onLaunchProject) {
+  const root = document.getElementById(containerId);
+  if (!root) return;
+
+  const AI_DONE_KEY = 'stemcraft_ai_syllabus_done_v1';
+  let doneSet = new Set();
+  try {
+    doneSet = new Set(JSON.parse(localStorage.getItem(AI_DONE_KEY) || '[]'));
+  } catch {
+    doneSet = new Set();
+  }
+
+  const ui = { age: 'all', q: '' };
+
+  function draw() {
+    const query = ui.q.trim().toLowerCase();
+    const rows = AI_SYLLABUS_MODULES.filter((m) => {
+      const ageOk = ui.age === 'all' || m.ageGroup === ui.age;
+      const qOk =
+        !query ||
+        m.title.toLowerCase().includes(query) ||
+        m.platform.toLowerCase().includes(query) ||
+        m.focus.toLowerCase().includes(query) ||
+        m.course.toLowerCase().includes(query);
+      return ageOk && qOk;
+    });
+
+    const doneCount = doneSet.size;
+    const pct = Math.round((doneCount / AI_SYLLABUS_MODULES.length) * 100);
+
+    root.innerHTML = `
+      <div class="syllabus-panel" id="ai-syllabus" style="margin-top:26px;">
+        <div class="syllabus-header">
+          <div>
+            <span class="domain-tag ai" style="margin-bottom:6px;">16-Module AI Genius + AI Expert Roadmap</span>
+            <h3>AI Genius (Grades 3–7) → AI Expert (Grades 8–12) Curriculum Map</h3>
+          </div>
+          <div class="syllabus-progress-wrap">
+            <div class="syllabus-progress-text">
+              <span>Mastery Progress</span>
+              <span>${doneCount} / ${AI_SYLLABUS_MODULES.length} (${pct}%)</span>
+            </div>
+            <div class="syllabus-bar"><div class="syllabus-bar-fill" style="width:${pct}%;background:var(--ai);"></div></div>
+          </div>
+        </div>
+
+        <div class="syllabus-controls">
+          <input type="search" class="syllabus-search" id="${containerId}-search" placeholder="Search module, PictoBlox, OpenCV, Hugging Face, Gemini…" value="${esc(ui.q)}" />
+          <div class="filter-bar">
+            ${[
+              ['all', 'All (16)'],
+              ['7–10 yrs', '7–10 yrs · Beginner'],
+              ['11–13 yrs', '11–13 yrs · Intermediate'],
+              ['14–17 yrs', '14–17 yrs · Advanced'],
+            ]
+              .map(([val, lbl]) => `<button type="button" class="filter-pill ${ui.age === val ? 'active' : ''}" data-aisyl-age="${esc(val)}">${esc(lbl)}</button>`)
+              .join('')}
+          </div>
+        </div>
+
+        <div class="syllabus-table-wrap">
+          <table class="syllabus-table">
+            <thead>
+              <tr>
+                <th style="width:42px;">Done</th>
+                <th style="width:74px;">Module</th>
+                <th>Age Track</th>
+                <th>Topic &amp; Learning Focus</th>
+                <th>Tools / Platform</th>
+                <th style="width:110px;">3D / Lab</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows
+                .map((m) => {
+                  const done = doneSet.has(m.id);
+                  return `
+                    <tr class="${done ? 'completed-row' : ''}">
+                      <td><input type="checkbox" class="syllabus-check" data-aisyl-done="${esc(m.id)}" ${done ? 'checked' : ''} aria-label="Mark ${esc(m.title)} done" /></td>
+                      <td><span class="cls-badge">${esc(m.num)}</span></td>
+                      <td><span class="age-pill">${esc(m.ageGroup)}</span></td>
+                      <td><strong>${esc(m.title)}</strong><div style="font-size:11.5px;color:var(--ink-secondary);margin-top:2px;">${esc(m.focus)}</div></td>
+                      <td><span class="cat-pill">${esc(m.platform)}</span></td>
+                      <td><button type="button" class="btn btn-sm" data-aisyl-launch="${esc(m.launchId)}">Open 3D →</button></td>
+                    </tr>`;
+                })
+                .join('')}
+              ${rows.length === 0 ? `<tr><td colspan="6" style="text-align:center;color:var(--ink-muted);padding:24px;">No AI modules match your filter.</td></tr>` : ''}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    root.querySelector(`#${containerId}-search`)?.addEventListener('input', (e) => {
+      ui.q = e.target.value;
+      draw();
+      const inp = document.getElementById(`${containerId}-search`);
+      if (inp) {
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+      }
+    });
+
+    root.querySelectorAll('[data-aisyl-age]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ui.age = btn.dataset.aisylAge;
+        draw();
+      });
+    });
+
+    root.querySelectorAll('[data-aisyl-done]').forEach((cb) => {
+      cb.addEventListener('change', () => {
+        if (cb.checked) doneSet.add(cb.dataset.aisylDone);
+        else doneSet.delete(cb.dataset.aisylDone);
+        try {
+          localStorage.setItem(AI_DONE_KEY, JSON.stringify([...doneSet]));
+        } catch {
+          // ignore
+        }
+        draw();
+      });
+    });
+
+    root.querySelectorAll('[data-aisyl-launch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        onLaunchProject?.(btn.dataset.aisylLaunch);
+      });
+    });
+  }
+
+  draw();
+}
+
 
 

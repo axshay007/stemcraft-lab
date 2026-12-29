@@ -1,5 +1,6 @@
 import { WORKBOOK_PROJECTS } from './workbookProjects.js';
 import { MECHANICS_PROJECTS } from './mechanicsModules.js';
+import { AI_CURATED_PROJECTS } from './aiModules.js';
 
 export const AGE_GROUPS = ['7–10 yrs', '11–13 yrs', '14–17 yrs'];
 export const SKILL_LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
@@ -1171,16 +1172,17 @@ export const PROJECTS = [
   ...BASE_PROJECTS.slice(0, 1),
   ...WORKBOOK_PROJECTS,
   ...MECHANICS_PROJECTS,
+  ...AI_CURATED_PROJECTS,
   ...BASE_PROJECTS.slice(1),
 ];
 
 export const PROMPT_SUGGESTIONS = [
   'Navigation rover',
+  'PictoBlox emotion detector',
+  'Teachable machine pose game',
   'Seesaw lever & fulcrum',
-  'Tow truck pulley crane',
-  'Gear train experiment lab',
+  'Hugging Face Gemini neural hub',
   'Dual-sonar obstacle car',
-  'Robo soccer kicker bot',
+  'OpenCV image classifier',
   'Dual-axis solar tracker',
-  'Smart plant watering system',
 ];

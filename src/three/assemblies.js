@@ -2185,8 +2185,163 @@ function buildRackPinion(ctx) {
   };
 }
 
+/* ==================== 21. AI: PICTOBLOX EMOTION & FACE STUDIO ==================== */
+function buildEmotionCamDesk(ctx) {
+  const stand = new THREE.Group();
+  const base = new THREE.Mesh(createRoundedPlateGeo(2.8, 2.0, 0.16, 0.18, 0.02), mat(0xf4f4f0, { roughness: 0.42 }));
+  base.position.y = 0.08;
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 1.35, 20), mat(0x1f2937, { metalness: 0.5, roughness: 0.3 }));
+  col.position.set(0, 0.8, -0.35);
+  stand.add(base, col);
+
+  const monitor = new THREE.Mesh(createRoundedPlateGeo(1.9, 0.18, 1.28, 0.12, 0.02), mat(0x1e293b, { roughness: 0.3, clearcoat: 0.4 }));
+  monitor.position.set(0, 1.22, -0.25);
+  const screen = new THREE.Mesh(createRoundedPlateGeo(1.66, 0.06, 1.02, 0.08, 0.01), mat(0x0f172a, { roughness: 0.18 }));
+  screen.position.set(0, 1.22, -0.15);
+
+  // Cute glowing LED face pixels (left eye, right eye, glowing smile arc)
+  const eyeMat = mat(0x38bdf8, { emissive: 0x38bdf8, emissiveIntensity: 1.8 });
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 14), eyeMat);
+  eyeL.position.set(-0.34, 1.38, -0.11);
+  const eyeR = eyeL.clone();
+  eyeR.position.set(0.34, 1.38, -0.11);
+  const smileMat = mat(0x22c55e, { emissive: 0x22c55e, emissiveIntensity: 1.8 });
+  const mouthNodes = [];
+  for (let i = -2; i <= 2; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), smileMat);
+    m.position.set(i * 0.15, 1.02 + (i * i) * 0.035, -0.11);
+    stand.add(m);
+    mouthNodes.push(m);
+  }
+  stand.add(monitor, screen, eyeL, eyeR);
+  registerPart(ctx, 'display', '8×8 LED Emoji Matrix & Stage Screen', 'Displays detected facial emotion icon live', stand, [0, -0.3, -0.4], [0, 1.98, -0.2]);
+
+  // Top Webcam Pod
+  const cameraPod = new THREE.Group();
+  cameraPod.position.set(0, 2.02, -0.22);
+  const housing = new THREE.Mesh(createRoundedPlateGeo(0.75, 0.36, 0.32, 0.08, 0.015), mat(0x2563eb, { roughness: 0.28, clearcoat: 0.45 }));
+  const lensBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.18, 20), mat(0x0f172a, { metalness: 0.8, roughness: 0.15 }));
+  lensBarrel.rotation.x = Math.PI / 2;
+  lensBarrel.position.z = 0.2;
+  const lensGlass = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 16), mat(0x38bdf8, { emissive: 0x0284c7, emissiveIntensity: 0.9 }));
+  lensGlass.position.z = 0.27;
+  cameraPod.add(housing, lensBarrel, lensGlass);
+  registerPart(ctx, 'camera', 'USB Webcam Face Sensor', 'Scans mouth smile ratio & eyebrow lift across 68 landmarks', cameraPod, [0, 0.75, 0.4], [0, 2.42, -0.1]);
+
+  // Mood RGB Halo Ring around base
+  const ringMat = mat(0x22c55e, { emissive: 0x22c55e, emissiveIntensity: 1.4 });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.055, 14, 36), ringMat);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.set(0.75, 0.22, 0.52);
+  registerPart(ctx, 'ring', 'Mood RGB LED Halo', 'Glows Green (Happy), Amber (Surprised), or Cyan (Calm)', ring, [0.55, 0.35, 0.55], [0.75, 0.52, 0.52]);
+
+  const controller = createArduinoUno();
+  controller.scale.setScalar(0.75);
+  controller.position.set(-0.68, 0.2, 0.5);
+  registerPart(ctx, 'controller', 'PictoBlox / micro:bit Bridge', 'Runs visual face classification blocks & sends mood LED codes', controller, [-0.55, 0.4, 0.55], [-0.68, 0.58, 0.5]);
+
+  addWire(ctx, 'em-1', [0, 2.0, -0.15], [-0.65, 0.24, 0.5], '#2563eb', 0.45);
+  addWire(ctx, 'em-2', [-0.55, 0.24, 0.5], [0, 1.12, -0.15], '#0d9488', 0.35);
+  addWire(ctx, 'em-3', [-0.5, 0.24, 0.5], [0.75, 0.22, 0.52], '#d97706', 0.28);
+
+  const moods = [
+    { name: 'HAPPY 😊', conf: '94%', hex: 0x22c55e, curve: 1 },
+    { name: 'SURPRISED 😮', conf: '89%', hex: 0xf59e0b, curve: -0.6 },
+    { name: 'CURIOUS 🤔', conf: '86%', hex: 0x38bdf8, curve: 0.25 },
+  ];
+
+  ctx.updateSim = (t) => {
+    const idx = Math.floor(t / 2.6) % moods.length;
+    const m = moods[idx];
+    ringMat.color.setHex(m.hex);
+    ringMat.emissive.setHex(m.hex);
+    smileMat.color.setHex(m.hex);
+    smileMat.emissive.setHex(m.hex);
+    mouthNodes.forEach((node, i) => {
+      const k = i - 2;
+      node.position.y = 0.96 + (k * k) * 0.045 * m.curve;
+    });
+    return [
+      { label: 'Emotion', value: m.name },
+      { label: 'Confidence', value: m.conf },
+      { label: 'Landmarks', value: '68 pts' },
+      { label: 'Mode', value: 'PICTOBLOX AI' },
+    ];
+  };
+}
+
+/* ==================== 22. AI: 3D MULTI-LAYER NEURAL NETWORK ==================== */
+function buildNeuralNet3D(ctx) {
+  const base = new THREE.Mesh(createRoundedPlateGeo(4.8, 2.5, 0.16, 0.18, 0.02), mat(0x181e29, { roughness: 0.42, clearcoat: 0.25 }));
+  base.position.y = 0.08;
+  ctx.envGroup.add(base);
+
+  const layersX = [-1.75, -0.58, 0.58, 1.75];
+  const counts = [4, 5, 5, 3];
+  const colors = [0x38bdf8, 0xd94826, 0xf59e0b, 0x22c55e];
+  const nodePositions = [];
+  const layerGroups = [new THREE.Group(), new THREE.Group(), new THREE.Group(), new THREE.Group()];
+  const neuronMats = [[], [], [], []];
+
+  counts.forEach((cnt, li) => {
+    nodePositions[li] = [];
+    for (let i = 0; i < cnt; i++) {
+      const y = 1.15 + (i - (cnt - 1) / 2) * 0.44;
+      const z = (li % 2 === 0 ? 0.18 : -0.18) * ((i % 2) * 2 - 1);
+      const m = mat(colors[li], { emissive: colors[li], emissiveIntensity: 0.55, roughness: 0.22, clearcoat: 0.5 });
+      const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.145, 20, 20), m);
+      sphere.position.set(layersX[li], y, z);
+      layerGroups[li].add(sphere);
+      neuronMats[li].push(m);
+      nodePositions[li].push([layersX[li], y, z]);
+    }
+  });
+
+  // Merge Hidden 1 & Hidden 2 into a single selectable hidden group while keeping positions cleanly registered
+  const inputGrp = layerGroups[0];
+  const hiddenGrp = new THREE.Group();
+  hiddenGrp.add(layerGroups[1], layerGroups[2]);
+  const outputGrp = layerGroups[3];
+
+  registerPart(ctx, 'input', 'Token & Speech Input Layer (4 Nodes)', 'Encodes webcam embeddings, voice audio, and user prompt tokens', inputGrp, [-0.6, 0.4, 0], [-1.75, 2.25, 0]);
+  registerPart(ctx, 'hidden', 'Deep Hidden Layers (2×5 Nodes)', 'Weighted synaptic attention & feature transform layers', hiddenGrp, [0, 0.8, 0], [0, 2.45, 0]);
+  registerPart(ctx, 'output', 'Gemini / Classification Output (3 Nodes)', 'Produces final top prediction, chatbot answer & TTS audio wave', outputGrp, [0.6, 0.4, 0], [1.75, 2.05, 0]);
+
+  // Animated synaptic connections between layers
+  let wid = 0;
+  for (let li = 0; li < counts.length - 1; li++) {
+    nodePositions[li].forEach((p1, i1) => {
+      nodePositions[li + 1].forEach((p2, i2) => {
+        if ((i1 + i2) % 2 === 0 || li === counts.length - 2) {
+          addWire(ctx, `nn-${wid++}`, p1, p2, li === 0 ? '#38bdf8' : li === 1 ? '#f59e0b' : '#22c55e', 0.04);
+        }
+      });
+    });
+  }
+
+  ctx.updateSim = (t) => {
+    const waveX = ((t * 1.45) % 4) - 0.5;
+    neuronMats.forEach((arr, li) => {
+      const activeGlow = Math.max(0.25, 1.8 - Math.abs(waveX - li) * 1.25);
+      arr.forEach((m, idx) => {
+        m.emissiveIntensity = activeGlow + 0.25 * Math.sin(t * 3 + idx);
+      });
+    });
+    const outIdx = Math.floor(t / 2.2) % 3;
+    const labels = ['INTENT: QUIZ (96%)', 'SENTIMENT: +0.94', 'GEMINI: READY'];
+    return [
+      { label: 'Layers', value: '4 → 5 → 5 → 3' },
+      { label: 'Synapses', value: `${wid} Active` },
+      { label: 'Pass', value: waveX < 1.5 ? 'EMBEDDING' : waveX < 2.8 ? 'ATTENTION' : 'OUTPUT' },
+      { label: 'Top Out', value: labels[outIdx] },
+    ];
+  };
+}
+
 export function buildArchetypeAssembly(archetype, ctx) {
   switch (archetype) {
+    case 'emotioncam': return buildEmotionCamDesk(ctx);
+    case 'neuralnet': return buildNeuralNet3D(ctx);
     case 'seesaw': return buildSeesaw(ctx);
     case 'towtruck': return buildTowTruck(ctx);
     case 'rickshaw': return buildRickshaw(ctx);

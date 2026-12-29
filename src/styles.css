@@ -3104,3 +3104,139 @@ html[data-theme='dark'] .exp-pill {
     display: none;
   }
 }
+
+/* ====== INTERACTIVE AI DISCOVERY STUDIO (VISION, TEACHABLE ML & NLP) ====== */
+.ai-cam-stage {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #0f172a;
+}
+
+.ai-cam-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.ai-prob-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ai-prob-row {
+  display: grid;
+  grid-template-columns: 92px 1fr 36px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--ink-secondary);
+}
+
+.ai-prob-row strong {
+  text-align: right;
+  font-family: var(--font-mono);
+  color: var(--ink);
+}
+
+.ai-prob-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.ai-prob-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+
+.ai-block-preview {
+  background: #edf3fd;
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ai-block-preview span {
+  background: #1d5fd6;
+  color: #fff;
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
+.tm-classes-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.tm-class-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tm-class-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.tm-sample-cnt {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.ai-nlp-box {
+  width: 100%;
+  resize: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-family: var(--font-body);
+  font-size: 12px;
+}
+
+.ai-tokens-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ai-token-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 2px 6px;
+  color: var(--ink-secondary);
+}
+
+.ai-reply-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--ai);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+html[data-theme='dark'] .ai-block-preview {
+  background: rgba(88, 149, 255, 0.14);
+  border-color: rgba(88, 149, 255, 0.35);
+  color: #bfdbfe;
+}

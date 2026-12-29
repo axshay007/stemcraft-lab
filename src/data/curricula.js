@@ -123,6 +123,18 @@ export const RANCHO_AGE_TRACKS = [
 
 export const REFERENCE_CURRICULA = [
   {
+    org: 'AI Genius (Codingal Grades 3–7 PDF)',
+    focus: 'Ages 7–13 · 8 Modules · Visual AI, Apps & Games',
+    structure: 'ML for Kids, PictoBlox, mBlock Emotion/Gesture, Scratch + Teachable Machine, Thunkable AI Translators, MIT App Inventor MoneyWise & EduBlocks Python.',
+    url: '#ai-syllabus',
+  },
+  {
+    org: 'AI Expert (Codingal Grades 8–12 PDF)',
+    focus: 'Ages 13–17 · 8 Modules · LLMs, OpenCV & Python',
+    structure: 'Python, Google Colab, OpenCV Vision, TensorFlow Image Classification, Hugging Face NLP, Generative Art, Speech Symphony STT/TTS & Gemini API Capstone.',
+    url: '#ai-syllabus',
+  },
+  {
     org: 'LEGO® Education Simple & Powered Machines (9686)',
     focus: 'Ages 7–10 · Levers, Pulleys, Gears & Motion',
     structure: 'Connect → Construct → Contemplate → Continue flow for gear ratios, torque vs. speed, balance, and powered simple machines.',
