@@ -18,7 +18,7 @@ export const CURRICULUM_MODULES = [
       'Assemble a motorized toy vehicle and explain friction',
       'Predict LED/buzzer behavior from simple switch inputs',
     ],
-    projectIds: ['smart-traffic-ai', 'wind-turbine-stem'],
+    projectIds: ['seesaw-lever-lab', 'tow-truck-pulley', 'rickshaw-wheel-axle', 'lever-experiment-lab', 'gear-experiment-lab', 'pulley-experiment-lab'],
   },
   {
     id: 'stage-2',
@@ -89,13 +89,13 @@ export const RANCHO_AGE_TRACKS = [
   {
     age: '7–10 yrs',
     grades: 'Grades 2–5',
-    badge: 'Beginner · Junior Makers',
+    badge: 'Beginner · Level 1 Mechanics & Jr Makers',
     icon: '🧩',
     color: '#0f766e',
     bg: '#e9f6f4',
-    program: 'Robotics & Coding Junior',
-    focus: 'First circuits, sensors, micro:bit wireless rovers & visual blocks.',
-    starterProjectId: 'microbit-joystick-rover',
+    program: 'Level 1 Mechanics + Experiment Lab™',
+    focus: 'Seesaw, Tow Truck, Rickshaw, Lever/Gear/Pulley Experiment Labs & micro:bit rovers.',
+    starterProjectId: 'seesaw-lever-lab',
   },
   {
     age: '11–13 yrs',

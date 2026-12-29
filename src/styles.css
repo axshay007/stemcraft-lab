@@ -2803,3 +2803,221 @@ html[data-theme='dark'] .toast {
   align-items: center;
   gap: 6px;
 }
+
+/* ====== LEVEL 1: MECHANICS & EXPERIMENT LAB (AGES 7–10) ====== */
+.l1-mechanics-wrap {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.l1-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.l1-header-row h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.l1-header-row p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-secondary);
+}
+
+.l1-badge-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #fef9c3;
+  color: #92400e;
+  border: 1px solid #fde68a;
+  white-space: nowrap;
+}
+
+.l1-builds-grid,
+.exp-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.l1-build-card,
+.exp-card {
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mech-svg,
+.exp-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.mech-svg-bg {
+  fill: #fffdf6;
+}
+
+.l1-build-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.l1-build-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.l1-build-body p {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+  flex: 1;
+}
+
+.exp-lab-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 22px 0 12px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--border-strong);
+}
+
+.exp-kicker {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--robotics);
+  margin-bottom: 4px;
+}
+
+.exp-lab-head h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+
+.exp-hint {
+  font-size: 12px;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.exp-card-top {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.exp-card-top strong {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+}
+
+.exp-pill {
+  align-self: flex-start;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--ep-c);
+  background: var(--ep-bg);
+}
+
+.exp-toggles,
+.exp-mini-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.exp-tab,
+.exp-chip {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.exp-tab.active,
+.exp-chip.active {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink);
+}
+
+.exp-readout {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.exp-readout strong {
+  color: var(--ink);
+  font-family: var(--font-mono);
+}
+
+html[data-theme='dark'] .mech-svg-bg {
+  fill: #131821;
+}
+
+html[data-theme='dark'] .l1-badge-pill {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fcd34d;
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+html[data-theme='dark'] .exp-pill {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+}
+
+@media (max-width: 960px) {
+  .l1-builds-grid,
+  .exp-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}

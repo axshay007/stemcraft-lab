@@ -66,6 +66,42 @@ const FLOW_BY_ARCHETYPE = {
     { icon: '🔄', title: 'ROTATE', sub: '±120° Base', color: '#d97706', bg: '#fffbeb', tip: '28BYJ-48 stepper spins ±682 steps so Metal, Wet, or Dry bin aligns.' },
     { icon: '♻️', title: 'DROP!', sub: '3s Trapdoor', color: '#15803d', bg: '#f0fdf4', tip: 'Servo opens trapdoor 3s, drops item cleanly, and returns Home!' },
   ],
+  seesaw: [
+    { icon: '🔺', title: 'FULCRUM', sub: 'Center Pivot', color: '#1d5fd6', bg: '#edf3fd', tip: 'Step 7: Pass the short axle through the fulcrum stand so the beam rests cleanly in the middle.' },
+    { icon: '⚖️', title: 'BALANCE', sub: 'Equal Weights', color: '#0f766e', bg: '#e9f6f4', tip: 'Put 1 weight on each seat tray at equal distances — the seesaw levels out at 0°!' },
+    { icon: '🪨', title: 'TILT', sub: 'Load vs Effort', color: '#d94826', bg: '#fdf0ec', tip: 'Add extra weight on one side — it drops down while lifting the other side up!' },
+    { icon: '📏', title: 'DISTANCE', sub: 'Slide Seat', color: '#d97706', bg: '#fffbeb', tip: 'Move a heavy block closer to the center fulcrum so a smaller block far away can balance it!' },
+  ],
+  towtruck: [
+    { icon: '🪝', title: 'HOOK LOAD', sub: 'Cargo Crate', color: '#15803d', bg: '#f0fdf4', tip: 'Attach the rescue weight hook to the nylon cable hanging off the rear boom.' },
+    { icon: '🌀', title: 'WINCH', sub: 'Turn Spool', color: '#d97706', bg: '#fffbeb', tip: 'Turning the winch drum winds the cable shorter as pulling tension travels up the boom.' },
+    { icon: '⭕', title: 'PULLEY', sub: 'Top Sheave', color: '#0f766e', bg: '#e9f6f4', tip: 'The grooved top pulley wheel smoothly redirects your pull into vertical lifting!' },
+    { icon: '🚚', title: 'ROLL TOW', sub: '4 Wheels', color: '#d94826', bg: '#fdf0ec', tip: 'With cargo lifted clear of the ground, 4 low-friction wheels roll the truck forward!' },
+  ],
+  rickshaw: [
+    { icon: '🔩', title: 'REAR AXLE', sub: 'Twin Wheels', color: '#0f766e', bg: '#e9f6f4', tip: 'Both rear wheels turn together on a smooth solid steel axle shaft.' },
+    { icon: '🚲', title: 'STEER FORK', sub: 'Front Wheel', color: '#d97706', bg: '#fffbeb', tip: 'Turning the handlebar pivots the single front wheel to steer smoothly.' },
+    { icon: '🛞', title: 'ROLLING', sub: 'Tiny Friction', color: '#1d5fd6', bg: '#edf3fd', tip: 'Round wheels roll effortlessly across a ramp instead of scraping flat!' },
+    { icon: '🏁', title: 'CARRY LOAD', sub: '3-Pt Balance', color: '#d94826', bg: '#fdf0ec', tip: 'Three wheels form a stable triangle carrying passenger weights safely!' },
+  ],
+  leverlab: [
+    { icon: '🏋️', title: 'PICK LOAD', sub: '0.5 / 1 / 1.5 kg', color: '#d94826', bg: '#fdf0ec', tip: 'Experiment 2: Test lifting 0.5 kg, 1 kg, and 1.5 kg at the center fulcrum.' },
+    { icon: '📏', title: 'PIPE SIZE', sub: '1 / 2 / 3 Pipes', color: '#1d5fd6', bg: '#edf3fd', tip: 'Experiment 3: Swap Short (1 pipe), Medium (2 pipes), and Long (3 pipes) levers.' },
+    { icon: '🩺', title: 'SPRING SCALE', sub: 'Pull Force', color: '#d97706', bg: '#fffbeb', tip: 'Read how many kgf of pulling effort shows on the spring scale needle.' },
+    { icon: '💡', title: 'DISCOVER', sub: 'Long = Easier!', color: '#15803d', bg: '#f0fdf4', tip: 'Longer effort arm (3 pipes) lifts 2 kg using way less effort!' },
+  ],
+  gearlab: [
+    { icon: '⛓️', title: 'WITH CHAIN', sub: 'Same Way ↻↻', color: '#15803d', bg: '#f0fdf4', tip: 'Experiment 1A: Connect Gear A & B with a chain — both turn the SAME direction!' },
+    { icon: '⚙️', title: 'MESHED', sub: 'Opposite ↻↺', color: '#d94826', bg: '#fdf0ec', tip: 'Experiment 1B: Touch Gear A & B teeth side-by-side — they turn OPPOSITE ways!' },
+    { icon: '🔄', title: '3-GEAR A·B·C', sub: 'Flip & Match', color: '#1d5fd6', bg: '#edf3fd', tip: 'Experiment 4: Turn Gear A Left or Right → Gear B flips opposite & Gear C matches A!' },
+    { icon: '🚀', title: 'OBSERVE', sub: 'Count Teeth', color: '#0f766e', bg: '#e9f6f4', tip: 'Smaller gears spin faster than bigger gears to speed up or slow down robots!' },
+  ],
+  pulleylab: [
+    { icon: '⚖️', title: 'LOADS', sub: '0.5 / 1 / 1.5 kg', color: '#d94826', bg: '#fdf0ec', tip: 'Clip 0.5 kg, 1 kg, or 1.5 kg weights onto the lifting hook.' },
+    { icon: '🔵', title: 'FIXED 1×', sub: 'Pull Down', color: '#1d5fd6', bg: '#edf3fd', tip: 'Experiment 2: Single fixed pulley changes pull direction (1 kg load ≈ 1 kgf effort).' },
+    { icon: '🟢', title: 'DOUBLE 2×', sub: '2 Strands', color: '#0f766e', bg: '#e9f6f4', tip: 'Experiment 5: Double pulley shares the weight across two rope strands!' },
+    { icon: '✨', title: 'HALF EFFORT', sub: '50% Easier!', color: '#15803d', bg: '#f0fdf4', tip: 'Lifting 1.5 kg on a double pulley takes only ~0.75 kgf on your spring scale!' },
+  ],
 };
 
 export function renderHowItWorksFlow(project) {
@@ -102,6 +138,14 @@ export function getPartVisual(partId, name = '') {
   if (/battery|lipo|power|supply/.test(s)) return { icon: '🔋', bg: '#fef2f2', color: '#dc2626' };
   if (/arduino|esp32|controller|sbc|flight/.test(s)) return { icon: '🧠', bg: '#e9f6f4', color: '#0f766e' };
   if (/driver|l298|relay|esc/.test(s)) return { icon: '⚡', bg: '#fff7ed', color: '#ea580c' };
+  if (/fulcrum|pivot/.test(s)) return { icon: '🔺', bg: '#edf3fd', color: '#1d5fd6' };
+  if (/beam|lever|pipe/.test(s)) return { icon: '📏', bg: '#fdf0ec', color: '#d94826' };
+  if (/weight|load|kg/.test(s)) return { icon: '🏋️', bg: '#fffbeb', color: '#b45309' };
+  if (/pulley|winch|boom|sheave/.test(s)) return { icon: '⭕', bg: '#e9f6f4', color: '#0f766e' };
+  if (/gear|chain|sprocket/.test(s)) return { icon: '⚙️', bg: '#edf3fd', color: '#1d5fd6' };
+  if (/scale|spring/.test(s)) return { icon: '🩺', bg: '#fefce8', color: '#ca8a04' };
+  if (/axle/.test(s)) return { icon: '🔩', bg: '#f4f4f5', color: '#3f3f46' };
+  if (/canopy/.test(s)) return { icon: '🚕', bg: '#fef9c3', color: '#b45309' };
   if (/wheel|motor/.test(s)) return { icon: '🛞', bg: '#fefce8', color: '#ca8a04' };
   if (/ultrasonic|sonar|lidar|tof/.test(s)) return { icon: '👀', bg: '#ecfeff', color: '#0891b2' };
   if (/servo|gimbal|arm/.test(s)) return { icon: '🦾', bg: '#eef2ff', color: '#4f46e5' };
@@ -284,3 +328,316 @@ export function renderUnitJourneyCards(syllabus, doneClasses, activeGroup) {
     </div>
   `;
 }
+
+function buildSeesawSvg() {
+  return `
+    <svg viewBox="0 0 260 118" class="mech-svg" role="img" aria-label="Seesaw Lever and Fulcrum diagram">
+      <rect width="260" height="118" rx="10" class="mech-svg-bg" />
+      <path d="M 10 24 H 250 M 10 48 H 250 M 10 72 H 250 M 10 96 H 250" stroke="currentColor" opacity="0.07" stroke-width="1" />
+      <!-- Blue Fulcrum Base & Upright -->
+      <rect x="98" y="92" width="64" height="11" rx="4" fill="#2563eb" />
+      <polygon points="116,94 144,94 137,54 123,54" fill="#2563eb" />
+      <!-- Red Lever Beam (tilted playfully) -->
+      <g transform="translate(130, 56) rotate(-9)">
+        <rect x="-98" y="-8" width="196" height="16" rx="6" fill="#e11d48" />
+        <rect x="-94" y="-16" width="32" height="10" rx="4" fill="#f59e0b" />
+        <rect x="62" y="-16" width="32" height="10" rx="4" fill="#0d9488" />
+        <rect x="-86" y="-30" width="16" height="14" rx="3" fill="#334155" />
+        <rect x="70" y="-26" width="14" height="10" rx="3" fill="#0f766e" />
+      </g>
+      <!-- Short Axle Pin -->
+      <circle cx="130" cy="56" r="6" fill="#e2e8f0" stroke="#0f172a" stroke-width="2" />
+      <text x="130" y="18" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d5fd6">Step 7: Short Axle in Fulcrum</text>
+      <line x1="130" y1="22" x2="130" y2="48" stroke="#1d5fd6" stroke-width="1.5" stroke-dasharray="3 2" />
+    </svg>
+  `;
+}
+
+function buildTowTruckSvg() {
+  return `
+    <svg viewBox="0 0 260 118" class="mech-svg" role="img" aria-label="Tow Truck Pulley Crane diagram">
+      <rect width="260" height="118" rx="10" class="mech-svg-bg" />
+      <line x1="18" y1="98" x2="242" y2="98" stroke="currentColor" opacity="0.16" stroke-width="2" />
+      <rect x="50" y="64" width="118" height="16" rx="5" fill="#2563eb" />
+      <rect x="52" y="34" width="48" height="34" rx="8" fill="#d94826" />
+      <rect x="58" y="40" width="22" height="16" rx="3" fill="#bae6fd" />
+      <line x1="146" y1="66" x2="196" y2="22" stroke="#f59e0b" stroke-width="7" stroke-linecap="round" />
+      <circle cx="144" cy="58" r="8" fill="#0f766e" />
+      <circle cx="196" cy="22" r="9" fill="#0f766e" stroke="#f59e0b" stroke-width="2.5" />
+      <line x1="144" y1="50" x2="196" y2="14" stroke="#94a3b8" stroke-width="2" />
+      <line x1="196" y1="30" x2="196" y2="62" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3 2" />
+      <rect x="182" y="62" width="28" height="24" rx="4" fill="#16a34a" />
+      <text x="196" y="77" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">LOAD</text>
+      <circle cx="76" cy="84" r="14" fill="#1e293b" />
+      <circle cx="76" cy="84" r="6" fill="#f59e0b" />
+      <circle cx="146" cy="84" r="14" fill="#1e293b" />
+      <circle cx="146" cy="84" r="6" fill="#f59e0b" />
+    </svg>
+  `;
+}
+
+function buildRickshawSvg() {
+  return `
+    <svg viewBox="0 0 260 118" class="mech-svg" role="img" aria-label="Rickshaw Wheel and Axle diagram">
+      <rect width="260" height="118" rx="10" class="mech-svg-bg" />
+      <line x1="18" y1="98" x2="242" y2="98" stroke="currentColor" opacity="0.16" stroke-width="2" />
+      <line x1="94" y1="24" x2="84" y2="66" stroke="#475569" stroke-width="3" />
+      <line x1="176" y1="24" x2="180" y2="68" stroke="#475569" stroke-width="3" />
+      <rect x="82" y="16" width="102" height="11" rx="5" fill="#facc15" />
+      <path d="M 76 64 H 184 L 194 78 H 72 Z" fill="#0f766e" />
+      <rect x="144" y="46" width="32" height="18" rx="4" fill="#d94826" />
+      <line x1="88" y1="42" x2="72" y2="82" stroke="#334155" stroke-width="4" stroke-linecap="round" />
+      <line x1="78" y1="42" x2="98" y2="42" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
+      <circle cx="72" cy="83" r="14" fill="#1f2937" />
+      <circle cx="72" cy="83" r="6" fill="#facc15" />
+      <circle cx="174" cy="83" r="15" fill="#1f2937" />
+      <circle cx="174" cy="83" r="6.5" fill="#facc15" />
+      <text x="128" y="110" text-anchor="middle" font-size="9" font-weight="700" fill="#0f766e">Smooth Rolling Wheel &amp; Axle ➔</text>
+    </svg>
+  `;
+}
+
+function renderGearSvgShape(cx, cy, r, teeth, fill, rotDeg = 0) {
+  const pts = [];
+  const step = (Math.PI * 2) / teeth;
+  const rOut = r + 5;
+  const rIn = r - 4;
+  for (let i = 0; i < teeth; i++) {
+    const a = i * step + (rotDeg * Math.PI) / 180;
+    const p1 = [cx + Math.cos(a) * rIn, cy + Math.sin(a) * rIn];
+    const p2 = [cx + Math.cos(a + step * 0.22) * rOut, cy + Math.sin(a + step * 0.22) * rOut];
+    const p3 = [cx + Math.cos(a + step * 0.52) * rOut, cy + Math.sin(a + step * 0.52) * rOut];
+    const p4 = [cx + Math.cos(a + step * 0.72) * rIn, cy + Math.sin(a + step * 0.72) * rIn];
+    pts.push(p1, p2, p3, p4);
+  }
+  const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ') + ' Z';
+  return `<path d="${d}" fill="${fill}" opacity="0.92" /><circle cx="${cx}" cy="${cy}" r="${Math.round(r * 0.34)}" fill="#ffffff" />`;
+}
+
+export function renderLevel1MechanicsModule(containerId, onLaunchProject) {
+  const root = document.getElementById(containerId);
+  if (!root) return;
+
+  const ui = {
+    leverMode: 'exp3',
+    leverLoad: 1.5,
+    leverPipe: 3,
+    gearMode: 'exp4',
+    gearDir: 'right',
+    pulleyMode: 'exp5',
+    pulleyLoad: 1.5,
+  };
+
+  function draw() {
+    const leverEffort = ui.leverMode === 'exp2' ? ui.leverLoad : Number((ui.leverLoad / ui.leverPipe).toFixed(2));
+    const pipeLabel = ui.leverPipe === 1 ? 'Short (1 pipe)' : ui.leverPipe === 2 ? 'Medium (2 pipes)' : 'Long (3 pipes)';
+    const pipeLenPx = ui.leverPipe === 1 ? 52 : ui.leverPipe === 2 ? 84 : 114;
+
+    const dirA = ui.gearDir === 'right' ? '↻ Right' : '↺ Left';
+    const dirB = ui.gearMode === 'chain' ? dirA : ui.gearDir === 'right' ? '↺ Left' : '↻ Right';
+    const dirC = ui.gearDir === 'right' ? '↻ Right' : '↺ Left';
+
+    const pulleyEff = ui.pulleyMode === 'exp2' ? ui.pulleyLoad : Number((ui.pulleyLoad * 0.5).toFixed(2));
+
+    root.innerHTML = `
+      <section class="l1-mechanics-wrap">
+        <div class="l1-header-row">
+          <div>
+            <span class="domain-tag stem" style="margin-bottom:6px;">Ages 7–10 yrs · Beginner</span>
+            <h3>⚙️ Level 1: Mechanics — Build Simple Machines</h3>
+            <p>See how levers, pulleys, wheels &amp; axles bring movement to life — then launch any machine in interactive 3D!</p>
+          </div>
+          <span class="l1-badge-pill">Simple Machines · Hands-On</span>
+        </div>
+
+        <div class="l1-builds-grid">
+          <article class="l1-build-card">
+            ${buildSeesawSvg()}
+            <div class="l1-build-body">
+              <div class="l1-build-title">⚖️ Seesaw — Lever &amp; Fulcrum</div>
+              <p>Shows how levers tilt and balance weights around a center turning point called a fulcrum.</p>
+              <button type="button" class="btn btn-sm btn-primary" data-l1-launch="seesaw-lever-lab">Open Seesaw 3D →</button>
+            </div>
+          </article>
+
+          <article class="l1-build-card">
+            ${buildTowTruckSvg()}
+            <div class="l1-build-body">
+              <div class="l1-build-title">🚚 Tow Truck — Pulley Crane</div>
+              <p>A pulling machine that uses grooved pulleys and a winch drum to lift and move heavy loads.</p>
+              <button type="button" class="btn btn-sm btn-primary" data-l1-launch="tow-truck-pulley">Open Tow Truck 3D →</button>
+            </div>
+          </article>
+
+          <article class="l1-build-card">
+            ${buildRickshawSvg()}
+            <div class="l1-build-body">
+              <div class="l1-build-title">🛺 Rickshaw — Wheel &amp; Axle</div>
+              <p>A rolling three-wheeler build showing how wheels make movement smooth with low friction.</p>
+              <button type="button" class="btn btn-sm btn-primary" data-l1-launch="rickshaw-wheel-axle">Open Rickshaw 3D →</button>
+            </div>
+          </article>
+        </div>
+
+        <div class="exp-lab-head">
+          <div>
+            <span class="exp-kicker">🧪 EXPERIMENT LAB™ · AGES 7–10</span>
+            <h4>Test, Observe &amp; Infer Force, Balance, Rotation &amp; Speed</h4>
+          </div>
+          <span class="exp-hint">Tap the controls on each lab card to see live results!</span>
+        </div>
+
+        <div class="exp-cards-grid">
+          <article class="exp-card">
+            <div class="exp-card-top">
+              <span class="exp-pill" style="--ep-c:#d94826;--ep-bg:#fdf0ec;">Levers · Exp 2 &amp; 3</span>
+              <strong>Lever Experiments</strong>
+            </div>
+            <div class="exp-toggles">
+              <button type="button" class="exp-tab ${ui.leverMode === 'exp2' ? 'active' : ''}" data-exp-set="leverMode:exp2">Exp 2: Weight</button>
+              <button type="button" class="exp-tab ${ui.leverMode === 'exp3' ? 'active' : ''}" data-exp-set="leverMode:exp3">Exp 3: Pipe Size</button>
+            </div>
+            <svg viewBox="0 0 260 112" class="exp-svg" role="img" aria-label="Interactive Lever Experiment Diagram">
+              <rect width="260" height="112" rx="10" class="mech-svg-bg" />
+              <polygon points="88,92 112,92 100,64" fill="#2563eb" />
+              <line x1="42" y1="64" x2="${100 + pipeLenPx}" y2="64" stroke="#d97706" stroke-width="6" stroke-linecap="round" />
+              <circle cx="100" cy="64" r="5" fill="#1e293b" />
+              <line x1="42" y1="64" x2="42" y2="82" stroke="#475569" stroke-width="2" />
+              <rect x="28" y="80" width="28" height="20" rx="4" fill="#334155" />
+              <text x="42" y="93" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">${ui.leverLoad} kg</text>
+              <line x1="${100 + pipeLenPx}" y1="22" x2="${100 + pipeLenPx}" y2="64" stroke="#d94826" stroke-width="2" />
+              <rect x="${92 + pipeLenPx}" y="22" width="16" height="28" rx="4" fill="#d94826" />
+              <text x="${100 + pipeLenPx}" y="16" text-anchor="middle" font-size="8.5" font-weight="700" fill="#d94826">${leverEffort} kgf</text>
+            </svg>
+            <div class="exp-mini-controls">
+              ${[0.5, 1, 1.5, 2].map((w) => `<button type="button" class="exp-chip ${ui.leverLoad === w ? 'active' : ''}" data-exp-set="leverLoad:${w}">${w}kg</button>`).join('')}
+              ${
+                ui.leverMode === 'exp3'
+                  ? `<span style="width:1px;height:14px;background:var(--border);margin:0 2px;"></span>` +
+                    [1, 2, 3].map((p) => `<button type="button" class="exp-chip ${ui.leverPipe === p ? 'active' : ''}" data-exp-set="leverPipe:${p}">${p}P</button>`).join('')
+                  : ''
+              }
+            </div>
+            <div class="exp-readout">
+              <span>${ui.leverMode === 'exp2' ? 'Center Fulcrum' : pipeLabel}</span>
+              <strong>Effort: ${leverEffort} kgf</strong>
+            </div>
+            <button type="button" class="btn btn-sm" style="width:100%;" data-l1-launch="lever-experiment-lab">Open Lever Lab 3D →</button>
+          </article>
+
+          <article class="exp-card">
+            <div class="exp-card-top">
+              <span class="exp-pill" style="--ep-c:#1d5fd6;--ep-bg:#edf3fd;">Gears · Exp 1 &amp; 4</span>
+              <strong>Gear Experiments</strong>
+            </div>
+            <div class="exp-toggles">
+              <button type="button" class="exp-tab ${ui.gearMode === 'chain' ? 'active' : ''}" data-exp-set="gearMode:chain">Exp 1: Chain</button>
+              <button type="button" class="exp-tab ${ui.gearMode === 'mesh2' ? 'active' : ''}" data-exp-set="gearMode:mesh2">Exp 1: Mesh</button>
+              <button type="button" class="exp-tab ${ui.gearMode === 'exp4' ? 'active' : ''}" data-exp-set="gearMode:exp4">Exp 4: 3-Gear</button>
+            </div>
+            <svg viewBox="0 0 260 112" class="exp-svg" role="img" aria-label="Interactive Gear Rotation Diagram">
+              <rect width="260" height="112" rx="10" class="mech-svg-bg" />
+              ${
+                ui.gearMode === 'chain'
+                  ? `
+                    <rect x="76" y="29" width="108" height="54" rx="27" fill="none" stroke="#334155" stroke-width="5" stroke-dasharray="6 3" />
+                    ${renderGearSvgShape(76, 56, 23, 10, '#2563eb', 0)}
+                    ${renderGearSvgShape(184, 56, 23, 10, '#f59e0b', 0)}
+                    <text x="76" y="18" text-anchor="middle" font-size="9" font-weight="700" fill="#2563eb">A: ${dirA}</text>
+                    <text x="184" y="18" text-anchor="middle" font-size="9" font-weight="700" fill="#15803d">B: ${dirB} (SAME)</text>
+                  `
+                  : ui.gearMode === 'mesh2'
+                  ? `
+                    ${renderGearSvgShape(104, 56, 26, 12, '#2563eb', 0)}
+                    ${renderGearSvgShape(158, 56, 26, 12, '#d94826', 15)}
+                    <text x="104" y="18" text-anchor="middle" font-size="9" font-weight="700" fill="#2563eb">A: ${dirA}</text>
+                    <text x="158" y="18" text-anchor="middle" font-size="9" font-weight="700" fill="#d94826">B: ${dirB}</text>
+                  `
+                  : `
+                    ${renderGearSvgShape(74, 58, 24, 12, '#2563eb', 0)}
+                    ${renderGearSvgShape(126, 58, 24, 12, '#d94826', 15)}
+                    ${renderGearSvgShape(178, 58, 24, 12, '#0f766e', 0)}
+                    <text x="74" y="18" text-anchor="middle" font-size="9" font-weight="700" fill="#2563eb">A: ${dirA}</text>
+                    <text x="126" y="18" text-anchor="middle" font-size="9" font-weight="700" fill="#d94826">B: ${dirB}</text>
+                    <text x="178" y="18" text-anchor="middle" font-size="9" font-weight="700" fill="#0f766e">C: ${dirC}</text>
+                  `
+              }
+            </svg>
+            <div class="exp-mini-controls">
+              <button type="button" class="exp-chip ${ui.gearDir === 'left' ? 'active' : ''}" data-exp-set="gearDir:left">Turn A ↺ Left</button>
+              <button type="button" class="exp-chip ${ui.gearDir === 'right' ? 'active' : ''}" data-exp-set="gearDir:right">Turn A ↻ Right</button>
+            </div>
+            <div class="exp-readout">
+              <span>${ui.gearMode === 'chain' ? 'With Chain' : ui.gearMode === 'mesh2' ? '2 Side-by-Side' : '3 Side-by-Side'}</span>
+              <strong>${ui.gearMode === 'chain' ? 'Both Same Way!' : ui.gearMode === 'mesh2' ? 'Opposite Spin!' : 'C Matches A!'}</strong>
+            </div>
+            <button type="button" class="btn btn-sm" style="width:100%;" data-l1-launch="gear-experiment-lab">Open Gear Lab 3D →</button>
+          </article>
+
+          <article class="exp-card">
+            <div class="exp-card-top">
+              <span class="exp-pill" style="--ep-c:#0f766e;--ep-bg:#e9f6f4;">Pulleys · Exp 2 &amp; 5</span>
+              <strong>Pulley Experiments</strong>
+            </div>
+            <div class="exp-toggles">
+              <button type="button" class="exp-tab ${ui.pulleyMode === 'exp2' ? 'active' : ''}" data-exp-set="pulleyMode:exp2">Exp 2: Fixed 1×</button>
+              <button type="button" class="exp-tab ${ui.pulleyMode === 'exp5' ? 'active' : ''}" data-exp-set="pulleyMode:exp5">Exp 5: Double 2×</button>
+            </div>
+            <svg viewBox="0 0 260 112" class="exp-svg" role="img" aria-label="Interactive Pulley Experiment Diagram">
+              <rect width="260" height="112" rx="10" class="mech-svg-bg" />
+              <rect x="64" y="10" width="132" height="8" rx="3" fill="#f59e0b" />
+              ${
+                ui.pulleyMode === 'exp2'
+                  ? `
+                    <circle cx="130" cy="30" r="13" fill="#2563eb" stroke="#0f172a" stroke-width="2" />
+                    <line x1="117" y1="30" x2="117" y2="74" stroke="#64748b" stroke-width="2.5" />
+                    <line x1="143" y1="30" x2="143" y2="62" stroke="#d94826" stroke-width="2.5" />
+                    <rect x="103" y="74" width="28" height="22" rx="4" fill="#334155" />
+                    <text x="117" y="88" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">${ui.pulleyLoad}kg</text>
+                    <rect x="136" y="62" width="14" height="24" rx="3" fill="#d94826" />
+                    <text x="176" y="78" font-size="9" font-weight="700" fill="#d94826">${pulleyEff} kgf</text>
+                  `
+                  : `
+                    <circle cx="104" cy="30" r="12" fill="#0f766e" stroke="#0f172a" stroke-width="2" />
+                    <circle cx="152" cy="54" r="12" fill="#f59e0b" stroke="#0f172a" stroke-width="2" />
+                    <line x1="92" y1="30" x2="92" y2="60" stroke="#d94826" stroke-width="2.5" />
+                    <line x1="116" y1="30" x2="140" y2="54" stroke="#64748b" stroke-width="2.5" />
+                    <line x1="164" y1="18" x2="164" y2="54" stroke="#64748b" stroke-width="2.5" />
+                    <rect x="138" y="72" width="28" height="22" rx="4" fill="#334155" />
+                    <text x="152" y="86" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">${ui.pulleyLoad}kg</text>
+                    <rect x="85" y="60" width="14" height="22" rx="3" fill="#0f766e" />
+                    <text x="64" y="75" text-anchor="end" font-size="9" font-weight="700" fill="#0f766e">${pulleyEff} kgf</text>
+                  `
+              }
+            </svg>
+            <div class="exp-mini-controls">
+              ${[0.5, 1, 1.5].map((w) => `<button type="button" class="exp-chip ${ui.pulleyLoad === w ? 'active' : ''}" data-exp-set="pulleyLoad:${w}">${w} kg</button>`).join('')}
+            </div>
+            <div class="exp-readout">
+              <span>${ui.pulleyMode === 'exp2' ? 'Single Fixed (1×)' : 'Double Pulley (2×)'}</span>
+              <strong>Effort: ${pulleyEff} kgf ${ui.pulleyMode === 'exp5' ? '(50% Less!)' : ''}</strong>
+            </div>
+            <button type="button" class="btn btn-sm" style="width:100%;" data-l1-launch="pulley-experiment-lab">Open Pulley Lab 3D →</button>
+          </article>
+        </div>
+      </section>
+    `;
+
+    root.querySelectorAll('[data-exp-set]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [k, raw] = btn.dataset.expSet.split(':');
+        ui[k] = Number.isNaN(Number(raw)) ? raw : Number(raw);
+        draw();
+      });
+    });
+
+    root.querySelectorAll('[data-l1-launch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        onLaunchProject?.(btn.dataset.l1Launch);
+      });
+    });
+  }
+
+  draw();
+}
+

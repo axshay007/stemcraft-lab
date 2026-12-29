@@ -1358,8 +1358,528 @@ function buildWind(ctx) {
   };
 }
 
+/* ==================== MECHANICS CAD HELPERS ==================== */
+function createSpurGearGeo(pitchR = 0.55, toothDepth = 0.11, teeth = 14, thickness = 0.14, boreR = 0.11) {
+  const shape = new THREE.Shape();
+  const rOuter = pitchR + toothDepth * 0.55;
+  const rInner = pitchR - toothDepth * 0.55;
+  const step = (Math.PI * 2) / teeth;
+
+  for (let i = 0; i < teeth; i++) {
+    const a0 = i * step;
+    const a1 = a0 + step * 0.18;
+    const a2 = a0 + step * 0.32;
+    const a3 = a0 + step * 0.58;
+    const a4 = a0 + step * 0.72;
+    const p = (ang, r) => [Math.cos(ang) * r, Math.sin(ang) * r];
+    if (i === 0) shape.moveTo(...p(a0, rInner));
+    else shape.lineTo(...p(a0, rInner));
+    shape.lineTo(...p(a1, rInner));
+    shape.lineTo(...p(a2, rOuter));
+    shape.lineTo(...p(a3, rOuter));
+    shape.lineTo(...p(a4, rInner));
+  }
+  shape.closePath();
+
+  if (boreR > 0.02) {
+    const hole = new THREE.Path();
+    hole.absarc(0, 0, boreR, 0, Math.PI * 2, true);
+    shape.holes.push(hole);
+  }
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: thickness,
+    bevelEnabled: true,
+    bevelThickness: 0.015,
+    bevelSize: 0.012,
+    bevelSegments: 3,
+    curveSegments: 16,
+  });
+  geo.center();
+  return geo;
+}
+
+function createPulleySheave(r = 0.34, colorHex = 0x2563eb) {
+  const g = new THREE.Group();
+  const flangeMat = mat(colorHex, { roughness: 0.28, clearcoat: 0.35 });
+  const rimL = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.035, 28), flangeMat);
+  rimL.rotation.x = Math.PI / 2;
+  rimL.position.z = -0.055;
+  const rimR = rimL.clone();
+  rimR.position.z = 0.055;
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.72, r * 0.72, 0.08, 24), mat(0x1f2937, { roughness: 0.45 }));
+  core.rotation.x = Math.PI / 2;
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.18, 16), mat(0xd1d5db, { metalness: 0.85, roughness: 0.22 }));
+  pin.rotation.x = Math.PI / 2;
+  g.add(rimL, rimR, core, pin);
+  return g;
+}
+
+function createLabWeight(size = 0.34, colorHex = 0x334155) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(size * 0.42, size * 0.52, size * 1.15, 24),
+    mat(colorHex, { roughness: 0.35, metalness: 0.55, clearcoat: 0.2 })
+  );
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(size * 0.16, 0.025, 10, 20),
+    mat(0xd1d5db, { metalness: 0.85, roughness: 0.22 })
+  );
+  ring.position.y = size * 0.68;
+  g.add(body, ring);
+  return g;
+}
+
+/* ==================== 11. LEVEL 1: SEESAW (LEVER & FULCRUM) ==================== */
+function buildSeesaw(ctx) {
+  // Base & Central A-Frame Fulcrum Stand
+  const fulcrum = new THREE.Group();
+  const blueMat = mat(0x2563eb, { roughness: 0.28, clearcoat: 0.35 });
+  const baseL = new THREE.Mesh(createRoundedPlateGeo(0.45, 1.55, 0.16, 0.08, 0.02), blueMat);
+  baseL.position.set(-0.32, 0.08, 0);
+  const baseR = baseL.clone();
+  baseR.position.set(0.32, 0.08, 0);
+  const crossBase = new THREE.Mesh(createRoundedPlateGeo(0.95, 0.42, 0.14, 0.06, 0.015), blueMat);
+  crossBase.position.set(0, 0.08, 0);
+
+  // Two upright fulcrum cheek plates
+  const wallGeo = createRoundedPlateGeo(0.55, 0.1, 1.08, 0.12, 0.018);
+  const wallF = new THREE.Mesh(wallGeo, blueMat);
+  wallF.position.set(0, 0.62, 0.22);
+  const wallB = new THREE.Mesh(wallGeo, blueMat);
+  wallB.position.set(0, 0.62, -0.22);
+  fulcrum.add(baseL, baseR, crossBase, wallF, wallB);
+  registerPart(ctx, 'fulcrum', 'A-Frame Fulcrum Stand', 'Sturdy center turning point that lets the lever beam tilt up and down', fulcrum, [0, -0.35, 0], [0, 0.45, 0.55]);
+
+  // Tilting Red Lever Beam + Side Seats
+  const leverPivot = new THREE.Group();
+  leverPivot.position.set(0, 1.02, 0);
+
+  const redMat = mat(0xe11d48, { roughness: 0.28, clearcoat: 0.4 });
+  const beamBar = new THREE.Mesh(createRoundedPlateGeo(4.2, 0.26, 0.22, 0.08, 0.02), redMat);
+  leverPivot.add(beamBar);
+
+  // Decorative modular girder peg holes along beam
+  const holeMat = mat(0x1f2937, { roughness: 0.55 });
+  for (let i = -7; i <= 7; i++) {
+    if (i === 0) continue;
+    const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.28, 12), holeMat);
+    peg.rotation.x = Math.PI / 2;
+    peg.position.set(i * 0.24, 0, 0);
+    leverPivot.add(peg);
+  }
+
+  // Left & Right Seat Trays
+  const seatGeo = createRoundedPlateGeo(0.74, 0.56, 0.12, 0.1, 0.018);
+  const seatL = new THREE.Mesh(seatGeo, mat(0xf59e0b, { roughness: 0.3, clearcoat: 0.35 }));
+  seatL.position.set(-1.78, 0.15, 0);
+  const seatR = new THREE.Mesh(seatGeo, mat(0x0d9488, { roughness: 0.3, clearcoat: 0.35 }));
+  seatR.position.set(1.78, 0.15, 0);
+  leverPivot.add(seatL, seatR);
+  registerPart(ctx, 'beam', 'Modular Red Lever Beam & Seats', 'Class-1 lever arm resting on the center fulcrum axle', leverPivot, [0, 0.75, 0], [-1.3, 1.48, 0.25]);
+
+  // Short Pivot Axle + Locking Collars
+  const axle = new THREE.Group();
+  axle.position.set(0, 1.02, 0);
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.68, 20), mat(0xd8dee6, { metalness: 0.88, roughness: 0.18 }));
+  pin.rotation.x = Math.PI / 2;
+  const collarF = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 18), mat(0x0f766e, { roughness: 0.3 }));
+  collarF.rotation.x = Math.PI / 2;
+  collarF.position.z = 0.31;
+  const collarB = collarF.clone();
+  collarB.position.z = -0.31;
+  axle.add(pin, collarF, collarB);
+  registerPart(ctx, 'axle', 'Short Pivot Axle + Collars', 'Low-friction turning pin holding the lever inside the fulcrum', axle, [0, 0.2, 0.85], [0, 1.32, 0.35]);
+
+  // Test Weights on the Seats (attached smoothly in world space synced to leverPivot!)
+  const weightsGroup = new THREE.Group();
+  const wL = createLabWeight(0.36, 0x334155);
+  wL.position.set(-1.78, 0.42, 0);
+  const wR1 = createLabWeight(0.3, 0x0f766e);
+  wR1.position.set(1.66, 0.38, 0);
+  const wR2 = createLabWeight(0.3, 0x0f766e);
+  wR2.position.set(1.94, 0.38, 0);
+  weightsGroup.add(wL, wR1, wR2);
+  leverPivot.add(weightsGroup);
+  registerPart(ctx, 'weights', 'Snap-On Seat Weights', '0.5 kg and 1.0 kg test blocks to observe balance vs tilting', new THREE.Group(), [0, 1.0, 0], [1.78, 1.65, 0]);
+
+  addWire(ctx, 'ss-1', [0, 0.62, 0.22], [0, 1.02, 0.31], '#2563eb', 0.25);
+  addWire(ctx, 'ss-2', [0, 1.02, 0], [-1.78, 1.15, 0], '#dc2626', 0.3);
+  addWire(ctx, 'ss-3', [1.78, 1.18, 0], [0, 1.02, 0], '#d97706', 0.35);
+
+  ctx.updateSim = (t) => {
+    const tilt = Math.sin(t * 1.35) * 0.24; // ~±14° rocking motion
+    leverPivot.rotation.z = tilt;
+    const deg = Math.round((tilt * 180) / Math.PI);
+    return [
+      { label: 'Tilt Angle', value: `${deg > 0 ? '+' : ''}${deg}°` },
+      { label: 'Left Seat', value: '1.0 kg' },
+      { label: 'Right Seat', value: '1.0 kg' },
+      { label: 'State', value: Math.abs(deg) <= 2 ? 'BALANCED!' : deg > 0 ? 'RIGHT DOWN' : 'LEFT DOWN' },
+    ];
+  };
+}
+
+/* ==================== 12. LEVEL 1: TOW TRUCK (PULLEY CRANE) ==================== */
+function buildTowTruck(ctx) {
+  const chassis = new THREE.Group();
+  const bed = new THREE.Mesh(createRoundedPlateGeo(1.75, 2.95, 0.24, 0.16, 0.02), mat(0x2563eb, { roughness: 0.32, clearcoat: 0.3 }));
+  bed.position.set(0, 0.45, 0);
+  const cab = new THREE.Mesh(createRoundedPlateGeo(1.52, 0.95, 0.88, 0.18, 0.03), mat(0xd94826, { roughness: 0.26, clearcoat: 0.45 }));
+  cab.position.set(0, 0.98, 0.88);
+  const glass = new THREE.Mesh(createRoundedPlateGeo(1.32, 0.12, 0.42, 0.05, 0.01), mat(0xbae6fd, { roughness: 0.1, metalness: 0.25, clearcoat: 0.8 }));
+  glass.position.set(0, 1.12, 1.34);
+  chassis.add(bed, cab, glass);
+  registerPart(ctx, 'chassis', 'Tow Truck Chassis & Cab', 'Sturdy rolling base frame carrying the rear crane winch', chassis, [0, -0.35, 0], [0, 1.55, 0.9]);
+
+  // 4 Rubber Wheels + Axles
+  const wheelsGroup = new THREE.Group();
+  const wheelMeshes = [];
+  const tireMat = mat(0x1e2229, { roughness: 0.65 });
+  const rimMat = mat(0xf59e0b, { roughness: 0.28, metalness: 0.35 });
+  [[-0.95, 0.85], [0.95, 0.85], [-0.95, -0.85], [0.95, -0.85]].forEach(([x, z]) => {
+    const wg = new THREE.Group();
+    wg.position.set(x, 0.42, z);
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.24, 28), tireMat);
+    tire.rotation.z = Math.PI / 2;
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.26, 20), rimMat);
+    rim.rotation.z = Math.PI / 2;
+    wg.add(tire, rim);
+    wheelsGroup.add(wg);
+    wheelMeshes.push(wg);
+  });
+  registerPart(ctx, 'wheels', '4× Rubber Wheels & Axles', 'Low-friction rolling axles carry lifted cargo smoothly', wheelsGroup, [0, -0.3, 0], [1.1, 0.5, 0.85]);
+
+  // Angled Boom Arm + Winch Drum
+  const boom = new THREE.Group();
+  const mast = new THREE.Mesh(createRoundedPlateGeo(0.26, 0.26, 0.9, 0.05, 0.015), mat(0xf59e0b, { roughness: 0.3, clearcoat: 0.35 }));
+  mast.position.set(0, 1.0, -0.45);
+  const arm = new THREE.Mesh(createRoundedPlateGeo(0.22, 1.9, 0.22, 0.06, 0.015), mat(0xf59e0b, { roughness: 0.3, clearcoat: 0.35 }));
+  arm.position.set(0, 1.56, -1.05);
+  arm.rotation.x = -0.58;
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.54, 22), mat(0x0f766e, { roughness: 0.35 }));
+  drum.rotation.z = Math.PI / 2;
+  drum.position.set(0, 0.78, -0.42);
+  boom.add(mast, arm, drum);
+  registerPart(ctx, 'boom', 'Angled Crane Boom & Winch', 'Locks at an angle above the truck bed to hoist cargo clear of the wheels', boom, [0, 0.75, -0.4], [0, 1.75, -0.9]);
+
+  // Top Grooved Pulley Sheave + Moving Cargo Crate
+  const pulley = createPulleySheave(0.26, 0x0f766e);
+  pulley.rotation.y = Math.PI / 2;
+  pulley.position.set(0, 2.08, -1.82);
+  registerPart(ctx, 'pulley', 'Grooved Top Pulley Sheave', 'Redirects winding rope tension smoothly downward to lift loads', pulley, [0, 0.9, -0.7], [0, 2.48, -1.82]);
+
+  // Rope & Cargo Crate in envGroup animated cleanly
+  const cableMat = mat(0xfef3c7, { roughness: 0.5 });
+  const ropeBack = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.9, 10), cableMat);
+  ropeBack.position.set(0, 1.44, -1.12);
+  ropeBack.rotation.x = 0.82;
+  const ropeDrop = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.0, 10), cableMat);
+  const cargo = new THREE.Mesh(createRoundedPlateGeo(0.55, 0.55, 0.55, 0.07, 0.02), mat(0x16a34a, { roughness: 0.35, clearcoat: 0.25 }));
+  ctx.envGroup.add(ropeBack, ropeDrop, cargo);
+
+  addWire(ctx, 'tt-1', [0, 0.55, -0.45], [0, 1.56, -1.05], '#dc2626', 0.25);
+  addWire(ctx, 'tt-2', [0, 0.78, -0.42], [0, 2.08, -1.82], '#d97706', 0.35);
+  addWire(ctx, 'tt-3', [0, 0.45, 0.85], [0.95, 0.42, 0.85], '#2563eb', 0.25);
+
+  ctx.updateSim = (t, dt) => {
+    wheelMeshes.forEach((w) => { w.rotation.x += dt * 1.4; });
+    drum.rotation.x -= dt * 1.8;
+    pulley.rotation.z += dt * 2.2;
+    const lift = 0.5 + 0.45 * Math.sin(t * 1.3);
+    const cargoY = 0.35 + lift * 0.85;
+    cargo.position.set(0, cargoY, -1.82);
+    const dropLen = Math.max(0.2, 2.08 - (cargoY + 0.27));
+    ropeDrop.scale.y = dropLen;
+    ropeDrop.position.set(0, 2.08 - dropLen / 2, -1.82);
+    return [
+      { label: 'Cargo Height', value: `${(cargoY * 14).toFixed(0)} cm` },
+      { label: 'Pulley Type', value: 'Fixed 1×' },
+      { label: 'Winch RPM', value: '42 RPM' },
+      { label: 'Status', value: Math.cos(t * 1.3) > 0 ? 'HOISTING' : 'LOWERING' },
+    ];
+  };
+}
+
+/* ==================== 13. LEVEL 1: RICKSHAW (WHEEL & AXLE) ==================== */
+function buildRickshaw(ctx) {
+  const frame = new THREE.Group();
+  const tealMat = mat(0x0f766e, { roughness: 0.28, clearcoat: 0.4 });
+  const floorDeck = new THREE.Mesh(createVChassisGeo(1.75, 2.55, 0.16, 0.52, 0.16), tealMat);
+  floorDeck.position.set(0, 0.48, 0);
+  const bench = new THREE.Mesh(createRoundedPlateGeo(1.38, 0.65, 0.32, 0.09, 0.02), mat(0xd94826, { roughness: 0.35 }));
+  bench.position.set(0, 0.72, -0.58);
+  const backRest = new THREE.Mesh(createRoundedPlateGeo(1.38, 0.16, 0.68, 0.06, 0.015), tealMat);
+  backRest.position.set(0, 1.05, -0.95);
+  frame.add(floorDeck, bench, backRest);
+  registerPart(ctx, 'frame', '3-Wheeler Frame & Passenger Bench', 'Balanced triangular chassis supported across 3 smooth wheels', frame, [0, -0.35, 0], [0, 0.75, -0.55]);
+
+  // Wheels (1 front steer + 2 rear drive)
+  const wheels = new THREE.Group();
+  const wMeshes = [];
+  const makeWheel = (x, y, z) => {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.2, 28), mat(0x1f2937, { roughness: 0.65 }));
+    tire.rotation.z = Math.PI / 2;
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.22, 20), mat(0xfacc15, { roughness: 0.28, clearcoat: 0.35 }));
+    hub.rotation.z = Math.PI / 2;
+    g.add(tire, hub);
+    wheels.add(g);
+    wMeshes.push(g);
+  };
+  makeWheel(0, 0.4, 1.12);
+  makeWheel(-0.98, 0.4, -0.78);
+  makeWheel(0.98, 0.4, -0.78);
+  registerPart(ctx, 'wheels', '3× Low-Friction Wheels', 'Turns sliding drag into smooth rolling efficiency', wheels, [0, -0.3, 0], [0.98, 0.55, -0.78]);
+
+  // Rear Axle + Front Steering Fork
+  const axle = new THREE.Group();
+  const rearShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 2.08, 18), mat(0xd1d5db, { metalness: 0.88, roughness: 0.2 }));
+  rearShaft.rotation.z = Math.PI / 2;
+  rearShaft.position.set(0, 0.4, -0.78);
+  const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.05, 16), mat(0x334155, { metalness: 0.75, roughness: 0.25 }));
+  fork.position.set(0, 0.88, 1.05);
+  fork.rotation.x = -0.2;
+  const handlebar = new THREE.Mesh(createRoundedPlateGeo(0.88, 0.09, 0.09, 0.04, 0.01), mat(0x1e293b, { roughness: 0.4 }));
+  handlebar.position.set(0, 1.38, 0.94);
+  axle.add(rearShaft, fork, handlebar);
+  registerPart(ctx, 'axle', 'Solid Rear Axle & Steer Fork', 'Connects wheels cleanly with minimal friction loss', axle, [0, 0.4, 0.35], [0, 1.45, 0.95]);
+
+  // Bright Yellow Canopy Roof
+  const canopy = new THREE.Group();
+  const roof = new THREE.Mesh(createRoundedPlateGeo(1.56, 1.9, 0.14, 0.22, 0.03), mat(0xfacc15, { roughness: 0.25, clearcoat: 0.45 }));
+  roof.position.set(0, 1.92, -0.25);
+  const pillarMat = mat(0x475569, { metalness: 0.75, roughness: 0.28 });
+  [[-0.65, -0.96], [0.65, -0.96], [-0.52, 0.55], [0.52, 0.55]].forEach(([x, z]) => {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.32, 12), pillarMat);
+    p.position.set(x, 1.25, z);
+    canopy.add(p);
+  });
+  canopy.add(roof);
+  registerPart(ctx, 'canopy', 'Curved Sun Canopy & Pillars', 'Classic iconic 3-wheeler frame silhouette', canopy, [0, 0.85, 0], [0, 2.2, -0.25]);
+
+  addWire(ctx, 'rk-1', [0, 0.48, -0.78], [0.98, 0.4, -0.78], '#0d9488', 0.25);
+  addWire(ctx, 'rk-2', [0, 1.38, 0.94], [0, 0.4, 1.12], '#d97706', 0.3);
+  addWire(ctx, 'rk-3', [-0.65, 1.25, -0.96], [0, 1.92, -0.25], '#dc2626', 0.3);
+
+  ctx.updateSim = (t, dt) => {
+    wMeshes.forEach((w) => { w.rotation.x += dt * 3.8; });
+    const steer = Math.sin(t * 0.9) * 14;
+    return [
+      { label: 'Roll Speed', value: '0.85 m/s' },
+      { label: 'Friction', value: 'LOW (Roll)' },
+      { label: 'Front Steer', value: `${steer.toFixed(0)}°` },
+      { label: 'Wheels', value: '3× Active' },
+    ];
+  };
+}
+
+/* ==================== 14. EXPERIMENT LAB: LEVERS ==================== */
+function buildLeverLab(ctx) {
+  const board = new THREE.Mesh(createRoundedPlateGeo(4.4, 2.1, 0.14, 0.16, 0.02), mat(0xf1efe7, { roughness: 0.55 }));
+  board.position.y = 0.07;
+  ctx.envGroup.add(board);
+
+  const fulcrum = new THREE.Group();
+  const bridge = new THREE.Mesh(createRoundedPlateGeo(0.55, 0.72, 0.98, 0.1, 0.02), mat(0x2563eb, { roughness: 0.3, clearcoat: 0.35 }));
+  bridge.position.set(-0.35, 0.58, 0);
+  fulcrum.add(bridge);
+  registerPart(ctx, 'fulcrum', 'Fulcrum Bridge Stand', 'Center pivot supporting Short (1), Medium (2), and Long (3) pipe levers', fulcrum, [0, -0.3, 0], [-0.35, 1.25, 0]);
+
+  const beamGroup = new THREE.Group();
+  beamGroup.position.set(-0.35, 1.05, 0);
+  // 3 color segments representing Short (1), Medium (2), Long (3) pipe arms!
+  const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.4, 20), mat(0x94a3b8, { metalness: 0.75, roughness: 0.25 }));
+  p1.rotation.z = Math.PI / 2;
+  p1.position.x = -0.35;
+  const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.95, 20), mat(0xf59e0b, { roughness: 0.3, clearcoat: 0.3 }));
+  p2.rotation.z = Math.PI / 2;
+  p2.position.x = 0.82;
+  const p3 = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.95, 20), mat(0xe11d48, { roughness: 0.3, clearcoat: 0.3 }));
+  p3.rotation.z = Math.PI / 2;
+  p3.position.x = 1.77;
+  beamGroup.add(p1, p2, p3);
+  registerPart(ctx, 'beam', '3-Length Pipe Lever (1 / 2 / 3 Pipes)', 'Compare Short, Medium & Long effort arms to lift 2 kg with less force', beamGroup, [0, 0.65, 0], [0.8, 1.45, 0]);
+
+  const weights = createLabWeight(0.45, 0x1e293b);
+  weights.position.set(-1.32, 0.65, 0);
+  registerPart(ctx, 'weights', 'Calibrated Load (0.5 / 1 / 1.5 kg)', 'Hanging lab mass lifted by the lever arm', weights, [-0.5, 0.4, 0], [-1.32, 1.28, 0]);
+
+  const scale = new THREE.Group();
+  scale.position.set(2.1, 0.98, 0);
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.72, 20), mat(0xffffff, { transparent: true, opacity: 0.68, roughness: 0.15 }));
+  const gauge = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.32, 16), mat(0xd94826, { emissive: 0xd94826, emissiveIntensity: 0.25 }));
+  gauge.position.y = -0.1;
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.028, 10, 20), mat(0x0f766e, { roughness: 0.35 }));
+  handle.position.y = 0.46;
+  scale.add(tube, gauge, handle);
+  registerPart(ctx, 'scale', 'Spring Scale Gauge', 'Shows real-time pull effort needed (kgf)', scale, [0.55, 0.6, 0], [2.1, 1.65, 0]);
+
+  addWire(ctx, 'lv-1', [-1.32, 0.95, 0], [-0.35, 1.05, 0], '#e11d48', 0.22);
+  addWire(ctx, 'lv-2', [-0.35, 0.58, 0], [-0.35, 1.05, 0], '#2563eb', 0.2);
+  addWire(ctx, 'lv-3', [2.1, 1.05, 0], [-0.35, 1.05, 0], '#d97706', 0.28);
+
+  ctx.updateSim = (t) => {
+    const rock = Math.sin(t * 1.4) * 0.16;
+    beamGroup.rotation.z = rock;
+    weights.position.y = 0.62 - Math.sin(rock) * 0.95;
+    scale.position.y = 0.95 + Math.sin(rock) * 1.95;
+    return [
+      { label: 'Test Load', value: '1.5 kg' },
+      { label: 'Lever Size', value: '3 Pipes (Long)' },
+      { label: 'Spring Effort', value: '0.50 kgf' },
+      { label: 'Advantage', value: '3× EASIER!' },
+    ];
+  };
+}
+
+/* ==================== 15. EXPERIMENT LAB: GEARS ==================== */
+function buildGearLab(ctx) {
+  const frame = new THREE.Mesh(createRoundedPlateGeo(4.8, 2.35, 0.16, 0.16, 0.02), mat(0xf4f4f0, { roughness: 0.48 }));
+  frame.position.y = 0.08;
+  registerPart(ctx, 'frame', 'Dual Experiment Track Board', 'Side 1: 3-Gear Train (A-B-C) · Side 2: Chain-Connected Gears (A-B)', frame, [0, -0.35, 0], [0, 0.4, 1.05]);
+
+  // 3-Gear Train (Exp 4): Gear A, B, C meshing side-by-side
+  const gearsGroup = new THREE.Group();
+  const makeSpur = (x, z, r, teeth, colorHex) => {
+    const m = new THREE.Mesh(createSpurGearGeo(r, 0.11, teeth, 0.14, 0.09), mat(colorHex, { roughness: 0.28, clearcoat: 0.38 }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.28, z);
+    gearsGroup.add(m);
+    return m;
+  };
+  const gA = makeSpur(-1.68, -0.32, 0.46, 12, 0x2563eb);
+  const gB = makeSpur(-0.74, -0.32, 0.46, 12, 0xd94826);
+  const gC = makeSpur(0.2, -0.32, 0.46, 12, 0x0f766e);
+  registerPart(ctx, 'gears', '3 Meshing Gears (A · B · C)', 'Adjacent gears always flip rotation direction (A↻ → B↺ → C↻)', gearsGroup, [0, 0.65, -0.45], [-0.74, 0.85, -0.32]);
+
+  // Chain Drive Pair (Exp 1): Sprocket 1 & Sprocket 2 linked by chain loop
+  const chainGroup = new THREE.Group();
+  const sp1 = new THREE.Mesh(createSpurGearGeo(0.36, 0.09, 10, 0.12, 0.08), mat(0xf59e0b, { roughness: 0.3, clearcoat: 0.35 }));
+  sp1.rotation.x = -Math.PI / 2;
+  sp1.position.set(0.95, 0.28, 0.45);
+  const sp2 = sp1.clone();
+  sp2.position.set(1.98, 0.28, 0.45);
+  const beltShape = new THREE.Shape();
+  beltShape.absarc(0.95, -0.45, 0.44, Math.PI / 2, (3 * Math.PI) / 2, false);
+  beltShape.lineTo(1.98, -0.89);
+  beltShape.absarc(1.98, -0.45, 0.44, -Math.PI / 2, Math.PI / 2, false);
+  beltShape.closePath();
+  const beltHole = new THREE.Path();
+  beltHole.absarc(0.95, -0.45, 0.38, Math.PI / 2, (3 * Math.PI) / 2, false);
+  beltHole.lineTo(1.98, -0.83);
+  beltHole.absarc(1.98, -0.45, 0.38, -Math.PI / 2, Math.PI / 2, false);
+  beltHole.closePath();
+  beltShape.holes.push(beltHole);
+  const beltGeo = new THREE.ExtrudeGeometry(beltShape, { depth: 0.09, bevelEnabled: false, curveSegments: 16 });
+  beltGeo.rotateX(-Math.PI / 2);
+  const belt = new THREE.Mesh(beltGeo, mat(0x1f2937, { roughness: 0.55 }));
+  belt.position.y = 0.23;
+  chainGroup.add(sp1, sp2, belt);
+  registerPart(ctx, 'chain', 'Chain-Drive Pair (Exp 1)', 'Connected with a chain — both sprockets spin in the SAME direction!', chainGroup, [0.45, 0.65, 0.45], [1.46, 0.85, 0.45]);
+
+  // Axles
+  const axlesGroup = new THREE.Group();
+  [[-1.68, -0.32], [-0.74, -0.32], [0.2, -0.32], [0.95, 0.45], [1.98, 0.45]].forEach(([x, z]) => {
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.46, 14), mat(0xcbd5e1, { metalness: 0.85, roughness: 0.2 }));
+    pin.position.set(x, 0.32, z);
+    axlesGroup.add(pin);
+  });
+  registerPart(ctx, 'axle', 'Stainless Gear Axles (×5)', 'Parallel mounting pins keep gear teeth cleanly aligned', axlesGroup, [0, 0.9, 0], [-1.68, 0.82, -0.32]);
+
+  addWire(ctx, 'gr-1', [-1.68, 0.35, -0.32], [0.2, 0.35, -0.32], '#2563eb', 0.32);
+  addWire(ctx, 'gr-2', [0.95, 0.35, 0.45], [1.98, 0.35, 0.45], '#16a34a', 0.25);
+
+  ctx.updateSim = (t, dt) => {
+    const spd = dt * 1.9;
+    gA.rotation.z -= spd;
+    gB.rotation.z += spd;
+    gC.rotation.z -= spd;
+    sp1.rotation.z -= spd;
+    sp2.rotation.z -= spd; // Chain spins BOTH same direction!
+    const phase = Math.sin(t * 0.7) > 0 ? 'RIGHT ↻' : 'LEFT ↺';
+    return [
+      { label: 'Chain (A+B)', value: 'SAME DIR ↻↻' },
+      { label: '3-Gear A', value: phase },
+      { label: 'Gear B', value: 'OPPOSITE' },
+      { label: 'Gear C', value: 'MATCHES A' },
+    ];
+  };
+}
+
+/* ==================== 16. EXPERIMENT LAB: PULLEYS ==================== */
+function buildPulleyLab(ctx) {
+  const frame = new THREE.Group();
+  const base = new THREE.Mesh(createRoundedPlateGeo(3.6, 1.5, 0.16, 0.14, 0.02), mat(0xf4f4f0, { roughness: 0.45 }));
+  base.position.y = 0.08;
+  const colMat = mat(0x334155, { metalness: 0.65, roughness: 0.3 });
+  const colL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.7, 16), colMat);
+  colL.position.set(-1.45, 1.45, 0);
+  const colR = colL.clone();
+  colR.position.set(1.45, 1.45, 0);
+  const topBeam = new THREE.Mesh(createRoundedPlateGeo(3.35, 0.24, 0.18, 0.06, 0.015), mat(0x2563eb, { roughness: 0.3, clearcoat: 0.35 }));
+  topBeam.position.set(0, 2.82, 0);
+  frame.add(base, colL, colR, topBeam);
+  registerPart(ctx, 'frame', 'Overhead Pulley Test Gantry', 'Holds Single Fixed Pulley (left) vs Double Pulley (right) side by side', frame, [0, -0.3, 0], [0, 3.18, 0]);
+
+  const pulleys = new THREE.Group();
+  const pSingle = createPulleySheave(0.28, 0x2563eb);
+  pSingle.position.set(-0.75, 2.46, 0);
+  const pDoubleTop = createPulleySheave(0.28, 0x0f766e);
+  pDoubleTop.position.set(0.75, 2.46, 0);
+  const pDoubleBot = createPulleySheave(0.24, 0xf59e0b);
+  pDoubleBot.position.set(0.75, 1.35, 0);
+  pulleys.add(pSingle, pDoubleTop, pDoubleBot);
+  registerPart(ctx, 'pulley', 'Single Fixed + Double Pulley Sheaves', 'Double pulley adds a moving pulley that splits weight across 2 rope strands', pulleys, [0, 0.5, 0], [0.75, 2.65, 0.3]);
+
+  const weights = new THREE.Group();
+  const w1 = createLabWeight(0.42, 0xd94826);
+  w1.position.set(-0.98, 0.9, 0);
+  const w2 = createLabWeight(0.48, 0x0f766e);
+  w2.position.set(0.75, 0.82, 0);
+  weights.add(w1, w2);
+  registerPart(ctx, 'weights', 'Calibrated Loads (0.5 / 1 / 1.5 kg)', 'Test blocks lifted to measure spring-scale force', weights, [0, -0.35, 0], [-0.98, 0.55, 0]);
+
+  const scale = new THREE.Group();
+  const s1 = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.56, 18), mat(0xffffff, { transparent: true, opacity: 0.72 }));
+  s1.position.set(-0.48, 1.4, 0);
+  const s2 = s1.clone();
+  s2.position.set(1.06, 1.45, 0);
+  scale.add(s1, s2);
+  registerPart(ctx, 'scale', 'Dual Spring Scales (Fixed vs Double)', 'Shows Double Pulley uses HALF the pulling force!', scale, [0.55, 0.4, 0], [1.15, 1.85, 0]);
+
+  addWire(ctx, 'plb-1', [-0.75, 2.75, 0], [-0.75, 2.46, 0], '#2563eb', 0.15);
+  addWire(ctx, 'plb-2', [0.75, 2.75, 0], [0.75, 1.35, 0], '#0d9488', 0.25);
+  addWire(ctx, 'plb-3', [0.75, 0.82, 0], [1.06, 1.45, 0], '#d97706', 0.25);
+
+  ctx.updateSim = (t, dt) => {
+    pSingle.rotation.z += dt * 1.4;
+    pDoubleTop.rotation.z += dt * 2.2;
+    pDoubleBot.rotation.z -= dt * 2.2;
+    const wave = Math.sin(t * 1.3) * 0.26;
+    w1.position.y = 0.92 + wave;
+    s1.position.y = 1.42 - wave;
+    pDoubleBot.position.y = 1.38 + wave;
+    w2.position.y = 0.82 + wave;
+    s2.position.y = 1.45 - wave * 1.6;
+    return [
+      { label: 'Load Lifted', value: '1.5 kg' },
+      { label: 'Single Fixed', value: '1.50 kgf' },
+      { label: 'Double Pulley', value: '0.75 kgf' },
+      { label: 'Effort Saved', value: '50% LESS!' },
+    ];
+  };
+}
+
 export function buildArchetypeAssembly(archetype, ctx) {
   switch (archetype) {
+    case 'seesaw': return buildSeesaw(ctx);
+    case 'towtruck': return buildTowTruck(ctx);
+    case 'rickshaw': return buildRickshaw(ctx);
+    case 'leverlab': return buildLeverLab(ctx);
+    case 'gearlab': return buildGearLab(ctx);
+    case 'pulleylab': return buildPulleyLab(ctx);
     case 'soccer': return buildSoccer(ctx);
     case 'sorter': return buildSorter(ctx);
     case 'arm': return buildArm(ctx);

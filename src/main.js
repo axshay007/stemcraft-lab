@@ -11,6 +11,7 @@ import {
   renderWiringInfographic,
   renderVisualStepTimeline,
   renderUnitJourneyCards,
+  renderLevel1MechanicsModule,
 } from './ui/infographics.js';
 
 const STORAGE_KEY = 'stemcraft_custom_projects_v1';
@@ -507,7 +508,7 @@ function renderBlueprintBody() {
       ${renderHowItWorksFlow(p)}
 
       <div class="stat-row">
-        <div class="stat-mini"><div class="k">🧠 Brain</div><div class="v">${p.activeGrade <= 5 ? 'Uno/Shield' : p.domain === 'ai' ? 'ESP32 / RPi' : 'Arduino Uno'}</div></div>
+        <div class="stat-mini"><div class="k">🧠 System</div><div class="v">${p.controllerLabel ? esc(p.controllerLabel) : p.activeGrade <= 5 ? 'Uno/Shield' : p.domain === 'ai' ? 'ESP32 / RPi' : 'Arduino Uno'}</div></div>
         <div class="stat-mini"><div class="k">💰 Kit Cost</div><div class="v">₹${p.costInr}</div></div>
         <div class="stat-mini"><div class="k">⏱️ Time</div><div class="v">${esc(p.buildTime)}</div></div>
         <div class="stat-mini"><div class="k">🎓 Grades</div><div class="v">G${esc(p.gradeRange)}</div></div>
@@ -1037,11 +1038,27 @@ function renderDomainSection(domainKey) {
         : ''
     }
     <div id="${domainKey}-age-level-filters"></div>
+    ${domainKey === 'robotics' || domainKey === 'stem' ? `<div id="${domainKey}-level1-mechanics-slot"></div>` : ''}
     <div class="project-grid" id="grid-${domainKey}"></div>
     ${domainKey === 'robotics' ? '<div id="robotics-syllabus-slot"></div>' : ''}
   `;
 
-  const refreshGrid = () => renderCatalogGrid(`grid-${domainKey}`, domainKey);
+  const syncDomainMechanics = () => {
+    const slotId = `${domainKey}-level1-mechanics-slot`;
+    const slotEl = document.getElementById(slotId);
+    if (!slotEl) return;
+    const showL1 = (state.filterAge === 'all' || state.filterAge === '7–10 yrs') && (state.filterLevel === 'all' || state.filterLevel === 'Beginner');
+    if (showL1) {
+      renderLevel1MechanicsModule(slotId, (pid) => openProjectInStudio(pid));
+    } else {
+      slotEl.innerHTML = '';
+    }
+  };
+
+  const refreshGrid = () => {
+    renderCatalogGrid(`grid-${domainKey}`, domainKey);
+    syncDomainMechanics();
+  };
   renderAgeLevelFilterStrip(`${domainKey}-age-level-filters`, refreshGrid);
   refreshGrid();
 

@@ -1,4 +1,5 @@
 import { WORKBOOK_PROJECTS } from './workbookProjects.js';
+import { MECHANICS_PROJECTS } from './mechanicsModules.js';
 
 export const AGE_GROUPS = ['7–10 yrs', '11–13 yrs', '14–17 yrs'];
 export const SKILL_LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
@@ -1169,16 +1170,17 @@ for v in [2, 4, 6, 8]:
 export const PROJECTS = [
   ...BASE_PROJECTS.slice(0, 1),
   ...WORKBOOK_PROJECTS,
+  ...MECHANICS_PROJECTS,
   ...BASE_PROJECTS.slice(1),
 ];
 
 export const PROMPT_SUGGESTIONS = [
   'Navigation rover',
+  'Seesaw lever & fulcrum',
+  'Tow truck pulley crane',
+  'Gear train experiment lab',
   'Dual-sonar obstacle car',
-  'ESP32-CAM surveillance rover',
   'Robo soccer kicker bot',
-  'Waste segregation bin',
-  'HuskyLens AI rover',
   'Dual-axis solar tracker',
   'Smart plant watering system',
 ];

@@ -8,6 +8,12 @@ function matchBaseProject(promptText) {
   if (exact) return exact;
 
   const rules = [
+    { id: 'seesaw-lever-lab', test: /seesaw|see saw|fulcrum|balancing beam/ },
+    { id: 'tow-truck-pulley', test: /tow truck|crane winch|pulling machine/ },
+    { id: 'rickshaw-wheel-axle', test: /rickshaw|wheel and axle|wheel & axle|three wheeler/ },
+    { id: 'lever-experiment-lab', test: /lever.*experiment|spring scale|pipe lever|lever lab/ },
+    { id: 'gear-experiment-lab', test: /gear.*experiment|gear train|with chain|side-by-side gear|gear lab/ },
+    { id: 'pulley-experiment-lab', test: /pulley.*experiment|double pulley|fixed pulley|pulley lab/ },
     { id: 'waste-segregation-bin', test: /waste|segregat|sorter|sorting bin|dustbin|trapdoor|trash|recycle/ },
     { id: 'robo-soccer-kicker', test: /soccer|kicker|football|striker|acebott.*kick/ },
     { id: 'esp32cam-surveillance-rover', test: /esp32[- ]?cam|surveillance|spyrover|wifi video|wi-fi video/ },
@@ -84,7 +90,9 @@ export function adaptProjectForGrade(baseProject, grade, options = {}) {
   let costDelta = 0;
 
   if (tier.id === 'foundational') {
-    gradeNote = `Adapted for Grade ${g} (Foundational): Swap bare jumper breadboarding for a plug-and-play Sensor Shield or BBC micro:bit. Use the Visual Blocks tab to understand Sense → Think → Act before introducing C++ syntax.`;
+    gradeNote = baseProject.controllerLabel
+      ? `Adapted for Grade ${g} (Level 1 Mechanics · Ages 7–10): Snap the color-coded beams, axles, gears, and pulleys together by hand first, then test load, balance, and effort before adding optional sensors.`
+      : `Adapted for Grade ${g} (Foundational): Swap bare jumper breadboarding for a plug-and-play Sensor Shield or BBC micro:bit. Use the Visual Blocks tab to understand Sense → Think → Act before introducing C++ syntax.`;
     controllerOverride = 'Arduino Uno + Easy Sensor Shield / micro:bit';
   } else if (tier.id === 'middle') {
     gradeNote = `Adapted for Grade ${g} (Middle Stage / Playto Explorer): Build directly on Arduino Uno R3 with color-coded jumper wires. Focus on reading sensor values in Serial Monitor and tuning simple if/else thresholds.`;
