@@ -746,6 +746,16 @@ function renderBlueprintBody() {
 function getArchetypeEmoji(arch) {
   return (
     {
+      seesaw: '⚖️',
+      towtruck: '🚚',
+      rickshaw: '🛺',
+      leverlab: '📏',
+      gearlab: '⚙️',
+      pulleylab: '⭕',
+      ramp: '📐',
+      camcrank: '🥚',
+      linkage: '✂️',
+      rackpinion: '🪜',
       rover: '🛞',
       soccer: '⚽',
       sorter: '♻️',

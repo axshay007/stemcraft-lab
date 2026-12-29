@@ -1442,14 +1442,17 @@ function buildSeesaw(ctx) {
   const crossBase = new THREE.Mesh(createRoundedPlateGeo(0.95, 0.42, 0.14, 0.06, 0.015), blueMat);
   crossBase.position.set(0, 0.08, 0);
 
-  // Two upright fulcrum cheek plates
+  // Two upright fulcrum cheek plates + Balance LED Indicator
   const wallGeo = createRoundedPlateGeo(0.55, 0.1, 1.08, 0.12, 0.018);
   const wallF = new THREE.Mesh(wallGeo, blueMat);
   wallF.position.set(0, 0.62, 0.22);
   const wallB = new THREE.Mesh(wallGeo, blueMat);
   wallB.position.set(0, 0.62, -0.22);
-  fulcrum.add(baseL, baseR, crossBase, wallF, wallB);
-  registerPart(ctx, 'fulcrum', 'A-Frame Fulcrum Stand', 'Sturdy center turning point that lets the lever beam tilt up and down', fulcrum, [0, -0.35, 0], [0, 0.45, 0.55]);
+  const balLedMat = mat(0x22c55e, { emissive: 0x22c55e, emissiveIntensity: 0.15, roughness: 0.2 });
+  const balLed = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 16), balLedMat);
+  balLed.position.set(0, 1.24, 0.22);
+  fulcrum.add(baseL, baseR, crossBase, wallF, wallB, balLed);
+  registerPart(ctx, 'fulcrum', 'A-Frame Fulcrum Stand + Balance LED', 'Sturdy center turning point with LED that glows green at 0° balance', fulcrum, [0, -0.35, 0], [0, 0.45, 0.55]);
 
   // Tilting Red Lever Beam + Side Seats
   const leverPivot = new THREE.Group();
@@ -1511,11 +1514,13 @@ function buildSeesaw(ctx) {
     const tilt = Math.sin(t * 1.35) * 0.24; // ~±14° rocking motion
     leverPivot.rotation.z = tilt;
     const deg = Math.round((tilt * 180) / Math.PI);
+    const isBalanced = Math.abs(deg) <= 2;
+    balLedMat.emissiveIntensity = isBalanced ? 2.4 : 0.12;
     return [
       { label: 'Tilt Angle', value: `${deg > 0 ? '+' : ''}${deg}°` },
       { label: 'Left Seat', value: '1.0 kg' },
       { label: 'Right Seat', value: '1.0 kg' },
-      { label: 'State', value: Math.abs(deg) <= 2 ? 'BALANCED!' : deg > 0 ? 'RIGHT DOWN' : 'LEFT DOWN' },
+      { label: 'Balance LED', value: isBalanced ? 'GREEN ON!' : 'TILTING' },
     ];
   };
 }
@@ -1849,6 +1854,25 @@ function buildPulleyLab(ctx) {
   scale.add(s1, s2);
   registerPart(ctx, 'scale', 'Dual Spring Scales (Fixed vs Double)', 'Shows Double Pulley uses HALF the pulling force!', scale, [0.55, 0.4, 0], [1.15, 1.85, 0]);
 
+  // Real physical ropes connecting beam -> pulleys -> weights -> spring scales live
+  const cordMat = mat(0xfef3c7, { roughness: 0.55 });
+  const rSingleL = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 10), cordMat);
+  const rSingleR = rSingleL.clone();
+  const rDoubleAnchor = rSingleL.clone();
+  const rDoubleMid = rSingleL.clone();
+  const rDoublePull = rSingleL.clone();
+  const rDoubleLoad = rSingleL.clone();
+  ctx.envGroup.add(rSingleL, rSingleR, rDoubleAnchor, rDoubleMid, rDoublePull, rDoubleLoad);
+
+  const updateRope = (mesh, x1, y1, x2, y2) => {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    mesh.scale.y = Math.max(0.05, len);
+    mesh.position.set((x1 + x2) / 2, (y1 + y2) / 2, 0);
+    mesh.rotation.z = -Math.atan2(dx, dy);
+  };
+
   addWire(ctx, 'plb-1', [-0.75, 2.75, 0], [-0.75, 2.46, 0], '#2563eb', 0.15);
   addWire(ctx, 'plb-2', [0.75, 2.75, 0], [0.75, 1.35, 0], '#0d9488', 0.25);
   addWire(ctx, 'plb-3', [0.75, 0.82, 0], [1.06, 1.45, 0], '#d97706', 0.25);
@@ -1858,16 +1882,305 @@ function buildPulleyLab(ctx) {
     pDoubleTop.rotation.z += dt * 2.2;
     pDoubleBot.rotation.z -= dt * 2.2;
     const wave = Math.sin(t * 1.3) * 0.26;
-    w1.position.y = 0.92 + wave;
-    s1.position.y = 1.42 - wave;
-    pDoubleBot.position.y = 1.38 + wave;
-    w2.position.y = 0.82 + wave;
-    s2.position.y = 1.45 - wave * 1.6;
+    const w1y = 0.92 + wave;
+    const s1y = 1.42 - wave;
+    const botY = 1.38 + wave;
+    const w2y = 0.82 + wave;
+    const s2y = 1.45 - wave * 1.75;
+
+    w1.position.y = w1y;
+    s1.position.y = s1y;
+    pDoubleBot.position.y = botY;
+    w2.position.y = w2y;
+    s2.position.y = s2y;
+
+    updateRope(rSingleL, -0.98, 2.46, -0.98, w1y + 0.24);
+    updateRope(rSingleR, -0.49, 2.46, -0.48, s1y + 0.25);
+    updateRope(rDoubleAnchor, 0.99, 2.75, 0.96, botY);
+    updateRope(rDoubleMid, 0.54, botY, 0.54, 2.46);
+    updateRope(rDoublePull, 1.03, 2.46, 1.06, s2y + 0.25);
+    updateRope(rDoubleLoad, 0.75, botY - 0.12, 0.75, w2y + 0.25);
+
     return [
       { label: 'Load Lifted', value: '1.5 kg' },
       { label: 'Single Fixed', value: '1.50 kgf' },
       { label: 'Double Pulley', value: '0.75 kgf' },
       { label: 'Effort Saved', value: '50% LESS!' },
+    ];
+  };
+}
+
+/* ==================== 17. INCLINED PLANE & FRICTION RAMP ==================== */
+function buildRampLab(ctx) {
+  const frame = new THREE.Group();
+  const basePlate = new THREE.Mesh(createRoundedPlateGeo(4.4, 1.85, 0.16, 0.16, 0.02), mat(0xf4f4f0, { roughness: 0.45 }));
+  basePlate.position.y = 0.08;
+  const riser = new THREE.Mesh(createRoundedPlateGeo(0.28, 1.25, 1.38, 0.06, 0.015), mat(0x2563eb, { roughness: 0.3, clearcoat: 0.35 }));
+  riser.position.set(1.62, 0.78, 0);
+  const rampDeck = new THREE.Mesh(createRoundedPlateGeo(3.6, 1.28, 0.12, 0.08, 0.018), mat(0xf59e0b, { roughness: 0.32, clearcoat: 0.35 }));
+  rampDeck.position.set(-0.08, 0.82, 0);
+  rampDeck.rotation.z = 0.38; // ~22 deg gentle ramp
+  frame.add(basePlate, riser, rampDeck);
+  registerPart(ctx, 'frame', '3-Angle Adjustable Ramp Base', 'Long gentle slope cuts vertical lifting force by trading height for distance', frame, [0, -0.3, 0], [1.62, 1.65, 0]);
+
+  const cart = new THREE.Group();
+  const cartBody = new THREE.Mesh(createRoundedPlateGeo(0.95, 0.72, 0.24, 0.09, 0.02), mat(0x0f766e, { roughness: 0.3, clearcoat: 0.38 }));
+  cartBody.position.y = 0.22;
+  const cWheels = [];
+  const tireMat = mat(0x1f2937, { roughness: 0.6 });
+  [[-0.3, 0.4], [0.3, 0.4], [-0.3, -0.4], [0.3, -0.4]].forEach(([x, z]) => {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 20), tireMat);
+    w.rotation.x = Math.PI / 2;
+    w.position.set(x, 0.16, z);
+    cart.add(w);
+    cWheels.push(w);
+  });
+  cart.add(cartBody);
+  cart.rotation.z = 0.38;
+  registerPart(ctx, 'wheels', '4-Wheel Cargo Cart', 'Low-friction rolling axles test force vs sliding friction', cart, [0, 0.5, 0], [-0.2, 1.25, 0.45]);
+
+  const weights = createLabWeight(0.36, 0x334155);
+  weights.position.set(0, 0.52, 0);
+  cart.add(weights);
+  registerPart(ctx, 'weights', '1.0 kg Test Load Weight', 'Balanced inside the cargo bed during ramp pulling trials', new THREE.Group(), [0, 0.8, 0], [0.2, 1.55, 0]);
+
+  const scale = new THREE.Group();
+  scale.position.set(1.38, 1.55, 0);
+  scale.rotation.z = 0.38 - Math.PI / 2;
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.62, 18), mat(0xffffff, { transparent: true, opacity: 0.72 }));
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.28, 14), mat(0xd94826, { emissive: 0xd94826, emissiveIntensity: 0.35 }));
+  scale.add(tube, bar);
+  registerPart(ctx, 'scale', 'Spring Scale Tow Gauge', 'Reads low effort (~0.37 kgf on 22° ramp vs 1.0 kgf straight lift)', scale, [0.45, 0.5, 0], [1.45, 1.92, 0]);
+
+  const towCord = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1, 8), mat(0xd94826));
+  ctx.envGroup.add(towCord);
+
+  addWire(ctx, 'rmp-1', [-1.5, 0.24, 0], [1.62, 1.42, 0], '#2563eb', 0.25);
+  addWire(ctx, 'rmp-2', [-0.2, 0.85, 0], [1.38, 1.55, 0], '#d97706', 0.2);
+
+  ctx.updateSim = (t, dt) => {
+    const s = Math.sin(t * 1.15) * 0.65; // travel along slope
+    const ang = 0.38;
+    const cx = -0.15 + s * Math.cos(ang);
+    const cy = 0.92 + s * Math.sin(ang);
+    cart.position.set(cx, cy, 0);
+    cWheels.forEach((w) => { w.rotation.z -= dt * Math.cos(t * 1.15) * 3.0; });
+    const len = Math.max(0.15, 1.2 - s);
+    towCord.scale.y = len;
+    towCord.position.set((cx + 1.38) / 2, (cy + 1.55) / 2, 0);
+    towCord.rotation.z = ang - Math.PI / 2;
+    return [
+      { label: 'Slope Angle', value: '22° (Gentle)' },
+      { label: 'Load', value: '1.0 kg' },
+      { label: 'Pull Effort', value: '0.37 kgf' },
+      { label: 'Effort Cut', value: '63% EASIER!' },
+    ];
+  };
+}
+
+/* ==================== 18. CAM & CRANK AUTOMATON ==================== */
+function buildCamCrank(ctx) {
+  const frame = new THREE.Group();
+  const base = new THREE.Mesh(createRoundedPlateGeo(2.8, 1.65, 0.16, 0.14, 0.02), mat(0xf4f4f0, { roughness: 0.45 }));
+  base.position.y = 0.08;
+  const sideMat = mat(0x2563eb, { roughness: 0.3, clearcoat: 0.35 });
+  const pillarL = new THREE.Mesh(createRoundedPlateGeo(0.22, 0.26, 2.15, 0.06, 0.015), sideMat);
+  pillarL.position.set(-0.92, 1.18, 0);
+  const pillarR = pillarL.clone();
+  pillarR.position.set(0.92, 1.18, 0);
+  const guideTop = new THREE.Mesh(createRoundedPlateGeo(2.15, 0.42, 0.16, 0.08, 0.018), sideMat);
+  guideTop.position.set(0, 2.22, 0);
+  frame.add(base, pillarL, pillarR, guideTop);
+  registerPart(ctx, 'frame', 'Open-View Automaton Frame', 'Supports camshaft bearings below and linear follower guide above', frame, [0, -0.35, 0], [-0.92, 2.2, 0]);
+
+  // Egg / Oval Cam Rotor
+  const camGroup = new THREE.Group();
+  camGroup.position.set(0, 0.92, 0);
+  const camShape = new THREE.Shape();
+  for (let i = 0; i <= 36; i++) {
+    const a = (i / 36) * Math.PI * 2;
+    const rx = 0.42;
+    const ry = a < Math.PI ? 0.68 : 0.42; // Egg lobe!
+    const x = Math.cos(a) * rx;
+    const y = Math.sin(a) * ry + 0.12;
+    if (i === 0) camShape.moveTo(x, y);
+    else camShape.lineTo(x, y);
+  }
+  const camGeo = new THREE.ExtrudeGeometry(camShape, { depth: 0.26, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.015, bevelSegments: 3 });
+  camGeo.translate(0, 0, -0.13);
+  const camMesh = new THREE.Mesh(camGeo, mat(0xd94826, { roughness: 0.28, clearcoat: 0.4 }));
+  camGroup.add(camMesh);
+  registerPart(ctx, 'cam', 'Oval / Egg Cam Wheel', 'Off-center bump converts smooth circular spin into up-and-down lifting', camGroup, [0, 0.2, 0.6], [0, 1.0, 0.35]);
+
+  // Hand Crank + Drive Axle
+  const crank = new THREE.Group();
+  crank.position.set(0, 0.92, 0);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.5, 16), mat(0xd1d5db, { metalness: 0.88, roughness: 0.2 }));
+  shaft.rotation.z = Math.PI / 2;
+  const arm = new THREE.Mesh(createRoundedPlateGeo(0.14, 0.14, 0.62, 0.04, 0.01), mat(0xf59e0b, { roughness: 0.3 }));
+  arm.position.set(1.26, 0.24, 0);
+  const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.34, 16), mat(0x0f766e, { roughness: 0.3 }));
+  knob.rotation.z = Math.PI / 2;
+  knob.position.set(1.44, 0.5, 0);
+  crank.add(shaft, arm, knob);
+  registerPart(ctx, 'crank', 'Crankshaft & Handle', 'Turns continuously clockwise or counter-clockwise', crank, [0.7, 0, 0], [1.44, 1.48, 0]);
+
+  // Guided Follower Tappet + Bobbing Signal Flag
+  const follower = new THREE.Group();
+  follower.position.set(0, 1.75, 0);
+  const shoe = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.09, 24), mat(0x0f766e, { roughness: 0.3, clearcoat: 0.35 }));
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 1.35, 16), mat(0xe2e8f0, { metalness: 0.78, roughness: 0.22 }));
+  rod.position.y = 0.68;
+  const flag = new THREE.Mesh(createRoundedPlateGeo(0.68, 0.1, 0.42, 0.06, 0.015), mat(0xfacc15, { roughness: 0.28, clearcoat: 0.4 }));
+  flag.position.set(0.3, 1.25, 0);
+  follower.add(shoe, rod, flag);
+  registerPart(ctx, 'follower', 'Guided Follower & Signal Flag', 'Slides smoothly up and down once per rotation without spinning', follower, [0, 0.85, 0], [0.35, 3.15, 0]);
+
+  addWire(ctx, 'cam-1', [1.26, 0.92, 0], [0, 0.92, 0], '#2563eb', 0.22);
+  addWire(ctx, 'cam-2', [0, 1.2, 0], [0, 1.85, 0], '#dc2626', 0.22);
+
+  ctx.updateSim = (t, dt) => {
+    camGroup.rotation.z -= dt * 2.1;
+    crank.rotation.x = 0; // crank arm rotates in same Z/Y plane around shaft X:
+    crank.rotation.x += dt * 2.1;
+    const ang = camGroup.rotation.z;
+    // Contact height rises smoothly when lobe points +Y
+    const lift = Math.max(0, Math.sin(ang + Math.PI / 2)) * 0.38;
+    follower.position.y = 1.44 + lift;
+    return [
+      { label: 'Crank Input', value: 'ROTARY ↻' },
+      { label: 'Cam Lobe', value: lift > 0.2 ? 'LIFT PEAK' : 'BASE DWELL' },
+      { label: 'Flag Travel', value: `${(lift * 100).toFixed(0)} mm` },
+      { label: 'Output', value: 'UP & DOWN ↕' },
+    ];
+  };
+}
+
+/* ==================== 19. SCISSOR & CLAW LINKAGE ==================== */
+function buildScissorLinkage(ctx) {
+  const frame = new THREE.Group();
+  const basePlate = new THREE.Mesh(createRoundedPlateGeo(1.1, 1.6, 0.16, 0.14, 0.02), mat(0xf4f4f0, { roughness: 0.45 }));
+  basePlate.position.set(0, 0.08, -1.25);
+  const handleBar = new THREE.Mesh(createRoundedPlateGeo(0.9, 0.28, 0.28, 0.08, 0.02), mat(0x2563eb, { roughness: 0.3, clearcoat: 0.35 }));
+  handleBar.position.set(0, 0.36, -1.25);
+  frame.add(basePlate, handleBar);
+  registerPart(ctx, 'frame', 'Gripper Handle Anchor', 'Fixed rear rail pivots the X-scissor mechanism forward', frame, [0, -0.35, -0.5], [0, 0.72, -1.25]);
+
+  // Animated 2-stage X-Scissor Linkage Bars
+  const linkageGroup = new THREE.Group();
+  const barMatA = mat(0xf59e0b, { roughness: 0.28, clearcoat: 0.35 });
+  const barMatB = mat(0x0f766e, { roughness: 0.28, clearcoat: 0.35 });
+  const barGeo = createRoundedPlateGeo(0.14, 1.25, 0.09, 0.04, 0.01);
+  const s1L = new THREE.Mesh(barGeo, barMatA);
+  const s1R = new THREE.Mesh(barGeo, barMatB);
+  const s2L = new THREE.Mesh(barGeo, barMatB);
+  const s2R = new THREE.Mesh(barGeo, barMatA);
+  [s1L, s1R, s2L, s2R].forEach((b) => { b.position.y = 0.42; });
+  linkageGroup.add(s1L, s1R, s2L, s2R);
+  registerPart(ctx, 'linkage', 'X-Scissor Pantograph Linkages', 'Crossed lever bars multiply small squeezes into long extending reach', linkageGroup, [0, 0.55, 0], [0, 0.9, -0.15]);
+
+  // Twin Pinch Claw Jaws
+  const clawGroup = new THREE.Group();
+  const jawMat = mat(0xd94826, { roughness: 0.28, clearcoat: 0.4 });
+  const jawL = new THREE.Mesh(createRoundedPlateGeo(0.2, 0.72, 0.22, 0.08, 0.018), jawMat);
+  const jawR = jawL.clone();
+  clawGroup.add(jawL, jawR);
+  registerPart(ctx, 'claw', 'Opposing Claw Pinch Jaws', 'Closes smoothly onto targets when scissor linkage extends', clawGroup, [0, 0.5, 0.6], [0, 0.9, 1.15]);
+
+  const cube = new THREE.Mesh(createRoundedPlateGeo(0.46, 0.46, 0.46, 0.06, 0.02), mat(0x0891b2, { roughness: 0.3, clearcoat: 0.38 }));
+  cube.position.set(0, 0.26, 1.38);
+  registerPart(ctx, 'cube', 'Target Pick-Up Cube', 'Classroom payload gripped symmetrically by the linkage jaws', cube, [0, 0.3, 0.8], [0, 0.75, 1.48]);
+
+  addWire(ctx, 'lnk-1', [0, 0.36, -1.25], [0, 0.42, -0.25], '#2563eb', 0.25);
+  addWire(ctx, 'lnk-2', [0, 0.42, -0.25], [0, 0.42, 1.0], '#dc2626', 0.25);
+
+  ctx.updateSim = (t) => {
+    const squeeze = 0.5 + 0.5 * Math.sin(t * 1.5); // 0=open, 1=closed & extended
+    const ang = 0.72 - squeeze * 0.38;
+    const stepZ = Math.cos(ang) * 0.98;
+    s1L.rotation.y = ang;
+    s1R.rotation.y = -ang;
+    s1L.position.z = -1.1 + stepZ * 0.5;
+    s1R.position.z = -1.1 + stepZ * 0.5;
+    s2L.rotation.y = -ang;
+    s2R.rotation.y = ang;
+    s2L.position.z = -1.1 + stepZ * 1.45;
+    s2R.position.z = -1.1 + stepZ * 1.45;
+
+    const tipZ = -1.1 + stepZ * 2.18;
+    jawL.position.set(-0.34 + squeeze * 0.14, 0.38, tipZ);
+    jawR.position.set(0.34 - squeeze * 0.14, 0.38, tipZ);
+    jawL.rotation.y = squeeze * 0.22;
+    jawR.rotation.y = -squeeze * 0.22;
+    cube.position.z = tipZ + 0.24;
+
+    return [
+      { label: 'Extension', value: `${(stepZ * 22).toFixed(0)} cm` },
+      { label: 'Linkage', value: '2-Stage X' },
+      { label: 'Gripper', value: squeeze > 0.65 ? 'GRIPPED!' : 'REACHING' },
+      { label: 'Stages', value: 'Symmetric' },
+    ];
+  };
+}
+
+/* ==================== 20. RACK & PINION + WORM ACTUATOR ==================== */
+function buildRackPinion(ctx) {
+  const frame = new THREE.Mesh(createRoundedPlateGeo(4.4, 2.0, 0.18, 0.16, 0.02), mat(0xf4f4f0, { roughness: 0.45 }));
+  frame.position.y = 0.09;
+  const rail = new THREE.Mesh(createRoundedPlateGeo(3.8, 0.32, 0.14, 0.04, 0.01), mat(0x334155, { metalness: 0.4, roughness: 0.4 }));
+  rail.position.set(0, 0.24, 0.38);
+  const frameGroup = new THREE.Group();
+  frameGroup.add(frame, rail);
+  registerPart(ctx, 'frame', 'Linear Guide Channel Board', 'Aligns rack bar travel while pinion spins in its center bearing', frameGroup, [0, -0.3, 0], [-1.5, 0.45, 0.75]);
+
+  const pinion = new THREE.Mesh(createSpurGearGeo(0.45, 0.1, 12, 0.2, 0.09), mat(0x2563eb, { roughness: 0.28, clearcoat: 0.4 }));
+  pinion.rotation.x = -Math.PI / 2;
+  pinion.position.set(0, 0.38, -0.22);
+  registerPart(ctx, 'pinion', 'Blue Pinion Gear (12T)', 'Spins clockwise / counter-clockwise to push the rack straight left or right', pinion, [0, 0.65, -0.4], [0, 0.88, -0.28]);
+
+  // Sliding Red Toothed Rack Bar
+  const rack = new THREE.Group();
+  rack.position.set(0, 0.38, 0.38);
+  const bar = new THREE.Mesh(createRoundedPlateGeo(2.8, 0.22, 0.2, 0.04, 0.01), mat(0xd94826, { roughness: 0.28, clearcoat: 0.35 }));
+  const toothMat = mat(0xd94826, { roughness: 0.3 });
+  for (let i = -5; i <= 5; i++) {
+    const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.18, 0.16), toothMat);
+    tooth.position.set(i * 0.24, 0, -0.15);
+    rack.add(tooth);
+  }
+  const flag = new THREE.Mesh(createRoundedPlateGeo(0.24, 0.24, 0.56, 0.05, 0.012), mat(0xfacc15, { roughness: 0.28 }));
+  flag.position.set(1.28, 0.28, 0);
+  rack.add(bar, flag);
+  registerPart(ctx, 'rack', 'Sliding Toothed Rack Bar', 'Converts spinning motion directly into straight linear travel', rack, [0.55, 0.5, 0.45], [0.95, 0.98, 0.45]);
+
+  // Companion Worm Gear Screw Demo on back edge
+  const worm = new THREE.Group();
+  worm.position.set(-1.35, 0.42, -0.58);
+  const wormRod = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.95, 18), mat(0x0f766e, { metalness: 0.45, roughness: 0.28 }));
+  wormRod.rotation.z = Math.PI / 2;
+  worm.add(wormRod);
+  for (let i = -3; i <= 3; i++) {
+    const thread = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.032, 10, 20), mat(0x14b8a6, { roughness: 0.3 }));
+    thread.rotation.y = Math.PI / 2;
+    thread.rotation.x = 0.22;
+    thread.position.x = i * 0.11;
+    worm.add(thread);
+  }
+  registerPart(ctx, 'worm', 'Self-Locking Worm Screw Demo', 'Spiral screw turns a gear slowly with huge holding torque', worm, [-0.5, 0.4, -0.4], [-1.35, 0.85, -0.58]);
+
+  addWire(ctx, 'rp-1', [0, 0.38, -0.22], [0, 0.38, 0.38], '#2563eb', 0.28);
+  addWire(ctx, 'rp-2', [-1.35, 0.42, -0.58], [0, 0.38, -0.22], '#0d9488', 0.22);
+
+  ctx.updateSim = (t) => {
+    const slide = Math.sin(t * 1.4) * 0.72;
+    rack.position.x = slide;
+    pinion.rotation.z = slide / 0.45;
+    worm.rotation.x = t * 3.5;
+    return [
+      { label: 'Pinion Dir', value: Math.cos(t * 1.4) > 0 ? 'RIGHT ↻' : 'LEFT ↺' },
+      { label: 'Rack Slide', value: `${(slide * 42).toFixed(0)} mm` },
+      { label: 'Motion', value: 'SPIN → LINE' },
+      { label: 'Use Case', value: 'Steering / Gate' },
     ];
   };
 }
@@ -1880,6 +2193,10 @@ export function buildArchetypeAssembly(archetype, ctx) {
     case 'leverlab': return buildLeverLab(ctx);
     case 'gearlab': return buildGearLab(ctx);
     case 'pulleylab': return buildPulleyLab(ctx);
+    case 'ramp': return buildRampLab(ctx);
+    case 'camcrank': return buildCamCrank(ctx);
+    case 'linkage': return buildScissorLinkage(ctx);
+    case 'rackpinion': return buildRackPinion(ctx);
     case 'soccer': return buildSoccer(ctx);
     case 'sorter': return buildSorter(ctx);
     case 'arm': return buildArm(ctx);

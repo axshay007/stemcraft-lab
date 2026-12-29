@@ -1,24 +1,24 @@
 export const CURRICULUM_MODULES = [
   {
     id: 'stage-1',
-    stage: 'Stage 1 · Grades 1–3',
-    title: 'Foundational Makers & Simple Machines',
+    stage: 'Stage 1 · Grades 1–5 (Ages 7–10)',
+    title: 'Foundational Robotics: Electronics + Level 1 Mechanics',
     track: 'stem',
-    reference: 'Playto Labs Junior Systems Thinking + NEP 2020 Foundational',
-    duration: '8 weeks · 16 hands-on sessions',
-    controller: 'Plug-and-play snap circuits / micro:bit (Block Mode)',
-    goal: 'Build curiosity through motion, light, sound, and cause-and-effect without intimidating wiring.',
+    reference: 'Rancho Labs Junior + LEGO® Education + VEX GO + Engino STEM Mechanics',
+    duration: '12 weeks · 24 hands-on sessions',
+    controller: 'Snap circuits / micro:bit + Simple Machines Kit',
+    goal: 'Learn how LEDs, switches & motors pair with mechanical parts (levers, pulleys, gears, inclined planes, cams, linkages & rack-pinion) before building full robots.',
     topics: [
-      'What makes a robot? Sense → Think → Act loop',
-      'Simple machines: wheels, axles, levers, pulleys & gears',
-      'Safe 3V–5V circuits: LEDs, switches, buzzers & batteries',
-      'Visual sequencing, loops & unplugged algorithms',
+      'Parallel Electronics: LEDs, blinking patterns, buzzers, switches & batteries',
+      'Simple Machines: Seesaw lever & fulcrum, Tow Truck pulley, Rickshaw wheel & axle',
+      'Robot Mechanisms: Inclined planes, Cams & Cranks, Scissor Claws, Rack & Pinion',
+      'Experiment Lab™: Measuring load, distance, speed vs torque ratios & direction',
     ],
     outcomes: [
-      'Assemble a motorized toy vehicle and explain friction',
-      'Predict LED/buzzer behavior from simple switch inputs',
+      'Explain how mechanical linkages turn spinning DC motors into lifting, sliding & grabbing',
+      'Test & infer force, friction, balance and effort using 3D physics rigs',
     ],
-    projectIds: ['seesaw-lever-lab', 'tow-truck-pulley', 'rickshaw-wheel-axle', 'lever-experiment-lab', 'gear-experiment-lab', 'pulley-experiment-lab'],
+    projectIds: ['seesaw-lever-lab', 'tow-truck-pulley', 'cam-crank-automaton', 'scissor-claw-linkage', 'rack-pinion-actuator', 'inclined-plane-lab'],
   },
   {
     id: 'stage-2',
@@ -123,9 +123,27 @@ export const RANCHO_AGE_TRACKS = [
 
 export const REFERENCE_CURRICULA = [
   {
+    org: 'LEGO® Education Simple & Powered Machines (9686)',
+    focus: 'Ages 7–10 · Levers, Pulleys, Gears & Motion',
+    structure: 'Connect → Construct → Contemplate → Continue flow for gear ratios, torque vs. speed, balance, and powered simple machines.',
+    url: 'https://education.lego.com/',
+  },
+  {
+    org: 'VEX GO STEM Labs & Simple Machines',
+    focus: 'Grades 2–5 · Inclined Planes, Claws & Linkages',
+    structure: 'Structured engineering builds including Inclined Plane (15°/30°/45°), Scale Lever, Adaptation Claw, and Gear Trains.',
+    url: 'https://builds.vex.com/go',
+  },
+  {
+    org: 'Engino® Discovering STEM Mechanics',
+    focus: 'Ages 7–11 · Cams, Cranks, Worm Drives & Linkages',
+    structure: 'Converts rotary motion into linear/reciprocating action via oval cams, crankshafts, scissor linkages & rack-and-pinion actuators.',
+    url: 'https://engino.com/collections/discovering-stem',
+  },
+  {
     org: 'Rancho Labs (IHFC, IIT Delhi)',
     focus: 'Ages 7–17 · Beginner → Intermediate → Advanced',
-    structure: 'Learn → Build → Innovate methodology across 7–10 yrs, 11–13 yrs, and 14–17 yrs: Robotics & Coding, Python & AI, AI Accelerator & Game Dev.',
+    structure: 'Learn → Build → Innovate methodology across 7–10 yrs, 11–13 yrs, and 14–17 yrs: Level 1 Mechanics, Experiment Lab™, Robotics & AI.',
     url: 'https://home.rancholabs.com/#course',
   },
   {

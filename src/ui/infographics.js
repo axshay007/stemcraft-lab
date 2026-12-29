@@ -1,3 +1,5 @@
+import { PARALLEL_FOUNDATIONS } from '../data/mechanicsModules.js';
+
 function esc(s) {
   return String(s ?? '')
     .replace(/&/g, '&amp;')
@@ -102,6 +104,30 @@ const FLOW_BY_ARCHETYPE = {
     { icon: '🟢', title: 'DOUBLE 2×', sub: '2 Strands', color: '#0f766e', bg: '#e9f6f4', tip: 'Experiment 5: Double pulley shares the weight across two rope strands!' },
     { icon: '✨', title: 'HALF EFFORT', sub: '50% Easier!', color: '#15803d', bg: '#f0fdf4', tip: 'Lifting 1.5 kg on a double pulley takes only ~0.75 kgf on your spring scale!' },
   ],
+  ramp: [
+    { icon: '📐', title: 'SET SLOPE', sub: '15° / 30° / 45°', color: '#1d5fd6', bg: '#edf3fd', tip: 'Lock the angled support into a low (15°), medium (30°), or steep (45°) notch.' },
+    { icon: '🛒', title: 'ROLL OR SLIDE', sub: 'Test Friction', color: '#0f766e', bg: '#e9f6f4', tip: 'Wheels roll effortlessly up the ramp; a flat block drags with high sliding friction.' },
+    { icon: '🩺', title: 'MEASURE', sub: 'Spring Scale', color: '#d97706', bg: '#fffbeb', tip: 'Pulling up a gentle 15° slope needs ~0.26 kgf for 1 kg instead of 1.0 kgf straight up!' },
+    { icon: '🤖', title: 'ROVER LINK', sub: 'Hill Climbing', color: '#d94826', bg: '#fdf0ec', tip: 'Why real robots need high-grip tires & geared torque to climb steep ramps!' },
+  ],
+  camcrank: [
+    { icon: '🔄', title: 'SPIN CRANK', sub: 'Rotary Input', color: '#1d5fd6', bg: '#edf3fd', tip: 'Turn the hand crank (or continuous DC motor) in a steady circle.' },
+    { icon: '🥚', title: 'OVAL CAM', sub: 'Lobe Bump', color: '#d94826', bg: '#fdf0ec', tip: 'Because the cam is egg-shaped, its high bump sweeps past the follower once per turn!' },
+    { icon: '↕️', title: 'FOLLOWER', sub: 'Push Up/Down', color: '#0f766e', bg: '#e9f6f4', tip: 'Guide channels keep the follower sliding straight up and down cleanly.' },
+    { icon: '🚩', title: 'AUTOMATE!', sub: 'Wave & Tap', color: '#15803d', bg: '#f0fdf4', tip: 'Animates waving robots, pumpjacks & drumsticks using just 1 spinning shaft!' },
+  ],
+  linkage: [
+    { icon: '🤏', title: 'SQUEEZE', sub: 'Base Input', color: '#1d5fd6', bg: '#edf3fd', tip: 'A gentle push or squeeze slides the lower rear pivot pin forward.' },
+    { icon: '✂️', title: 'X-SCISSOR', sub: 'Pantograph', color: '#d97706', bg: '#fffbeb', tip: 'Crossed rigid bars expand outward like lazy-tongs to multiply your reach!' },
+    { icon: '🦞', title: 'PINCH CLAW', sub: 'Mirror Jaws', color: '#d94826', bg: '#fdf0ec', tip: 'Linkages pull both curved jaws together symmetrically at the same angle.' },
+    { icon: '🧊', title: 'GRAB LOAD', sub: 'Lift Cube', color: '#0f766e', bg: '#e9f6f4', tip: 'Same linkage geometry used in VEX GO claws & servo robotic manipulators!' },
+  ],
+  rackpinion: [
+    { icon: '🔵', title: 'PINION 12T', sub: 'Rotary Spin', color: '#1d5fd6', bg: '#edf3fd', tip: 'Spin the round blue Pinion gear clockwise or counter-clockwise.' },
+    { icon: '🟥', title: 'TEETH MESH', sub: 'Grip Track', color: '#d94826', bg: '#fdf0ec', tip: 'Round gear teeth interlock smoothly into the straight teeth of the red Rack bar.' },
+    { icon: '↔️', title: 'SLIDE LINE', sub: 'Open / Shut', color: '#0f766e', bg: '#e9f6f4', tip: 'Rotary spin becomes exact left-to-right linear travel (gates & steering!).' },
+    { icon: '🔩', title: 'WORM BONUS', sub: 'High Torque', color: '#15803d', bg: '#f0fdf4', tip: 'Spiral worm gears lock heavy loads in place so arms never drop backward!' },
+  ],
 };
 
 export function renderHowItWorksFlow(project) {
@@ -142,7 +168,14 @@ export function getPartVisual(partId, name = '') {
   if (/beam|lever|pipe/.test(s)) return { icon: '📏', bg: '#fdf0ec', color: '#d94826' };
   if (/weight|load|kg/.test(s)) return { icon: '🏋️', bg: '#fffbeb', color: '#b45309' };
   if (/pulley|winch|boom|sheave/.test(s)) return { icon: '⭕', bg: '#e9f6f4', color: '#0f766e' };
-  if (/gear|chain|sprocket/.test(s)) return { icon: '⚙️', bg: '#edf3fd', color: '#1d5fd6' };
+  if (/cam/.test(s)) return { icon: '🥚', bg: '#fdf0ec', color: '#d94826' };
+  if (/crank/.test(s)) return { icon: '🕹️', bg: '#fffbeb', color: '#b45309' };
+  if (/follower|flag/.test(s)) return { icon: '🚩', bg: '#e9f6f4', color: '#0f766e' };
+  if (/linkage|scissor/.test(s)) return { icon: '✂️', bg: '#fffbeb', color: '#b45309' };
+  if (/claw|jaw/.test(s)) return { icon: '🦞', bg: '#fdf0ec', color: '#d94826' };
+  if (/cube/.test(s)) return { icon: '🧊', bg: '#ecfeff', color: '#0891b2' };
+  if (/pinion|gear|chain|sprocket|worm/.test(s)) return { icon: '⚙️', bg: '#edf3fd', color: '#1d5fd6' };
+  if (/rack|rail|ramp/.test(s)) return { icon: '📐', bg: '#fdf0ec', color: '#d94826' };
   if (/scale|spring/.test(s)) return { icon: '🩺', bg: '#fefce8', color: '#ca8a04' };
   if (/axle/.test(s)) return { icon: '🔩', bg: '#f4f4f5', color: '#3f3f46' };
   if (/canopy/.test(s)) return { icon: '🚕', bg: '#fef9c3', color: '#b45309' };
@@ -414,6 +447,65 @@ function renderGearSvgShape(cx, cy, r, teeth, fill, rotDeg = 0) {
   return `<path d="${d}" fill="${fill}" opacity="0.92" /><circle cx="${cx}" cy="${cy}" r="${Math.round(r * 0.34)}" fill="#ffffff" />`;
 }
 
+function buildCamCrankSvg() {
+  return `
+    <svg viewBox="0 0 260 118" class="mech-svg" role="img" aria-label="Cam and Crank rotary to up-and-down motion diagram">
+      <rect width="260" height="118" rx="10" class="mech-svg-bg" />
+      <rect x="64" y="20" width="12" height="82" rx="4" fill="#2563eb" />
+      <rect x="164" y="20" width="12" height="82" rx="4" fill="#2563eb" />
+      <rect x="56" y="18" width="128" height="12" rx="5" fill="#1d5fd6" />
+      <!-- Crank shaft + oval cam -->
+      <line x1="42" y1="74" x2="196" y2="74" stroke="#94a3b8" stroke-width="5" />
+      <ellipse cx="120" cy="64" rx="18" ry="25" fill="#d94826" />
+      <circle cx="120" cy="74" r="5" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5" />
+      <!-- Follower + flag -->
+      <rect x="104" y="38" width="32" height="7" rx="3" fill="#0f766e" />
+      <rect x="117" y="10" width="6" height="30" rx="2" fill="#64748b" />
+      <rect x="123" y="10" width="24" height="12" rx="3" fill="#facc15" />
+      <!-- Crank handle -->
+      <line x1="196" y1="74" x2="212" y2="52" stroke="#f59e0b" stroke-width="5" stroke-linecap="round" />
+      <text x="198" y="42" text-anchor="middle" font-size="8.5" font-weight="700" fill="#d97706">Spin ↻</text>
+      <text x="90" y="17" text-anchor="end" font-size="8.5" font-weight="700" fill="#0f766e">↕ Bounce</text>
+    </svg>
+  `;
+}
+
+function buildLinkageSvg() {
+  return `
+    <svg viewBox="0 0 260 118" class="mech-svg" role="img" aria-label="X-Scissor and Grabber Claw linkage diagram">
+      <rect width="260" height="118" rx="10" class="mech-svg-bg" />
+      <rect x="24" y="38" width="14" height="42" rx="4" fill="#2563eb" />
+      <!-- 2-stage X scissor bars -->
+      <line x1="38" y1="42" x2="108" y2="76" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" />
+      <line x1="38" y1="76" x2="108" y2="42" stroke="#0f766e" stroke-width="6" stroke-linecap="round" />
+      <line x1="108" y1="42" x2="178" y2="76" stroke="#0f766e" stroke-width="6" stroke-linecap="round" />
+      <line x1="108" y1="76" x2="178" y2="42" stroke="#f59e0b" stroke-width="6" stroke-linecap="round" />
+      <circle cx="73" cy="59" r="4" fill="#1e293b" />
+      <circle cx="143" cy="59" r="4" fill="#1e293b" />
+      <!-- Pinch Claw & Cube -->
+      <path d="M 178 42 Q 204 34 216 48" fill="none" stroke="#d94826" stroke-width="6" stroke-linecap="round" />
+      <path d="M 178 76 Q 204 84 216 70" fill="none" stroke="#d94826" stroke-width="6" stroke-linecap="round" />
+      <rect x="212" y="48" width="22" height="22" rx="4" fill="#0891b2" />
+      <text x="130" y="106" text-anchor="middle" font-size="9" font-weight="700" fill="#1d5fd6">Squeeze Handle → X-Linkage Reaches &amp; Grabs!</text>
+    </svg>
+  `;
+}
+
+function buildRackPinionSvg() {
+  return `
+    <svg viewBox="0 0 260 118" class="mech-svg" role="img" aria-label="Rack and Pinion rotary to straight line diagram">
+      <rect width="260" height="118" rx="10" class="mech-svg-bg" />
+      ${renderGearSvgShape(130, 44, 21, 10, '#2563eb', 0)}
+      <!-- Straight Toothed Rack Bar -->
+      <rect x="44" y="72" width="172" height="15" rx="4" fill="#d94826" />
+      <path d="M 56 72 v-6 h8 v6 h10 v-6 h8 v6 h10 v-6 h8 v6 h10 v-6 h8 v6 h10 v-6 h8 v6 h10 v-6 h8 v6 h10 v-6 h8 v6" fill="#d94826" />
+      <rect x="202" y="54" width="12" height="18" rx="3" fill="#facc15" />
+      <text x="130" y="17" text-anchor="middle" font-size="8.5" font-weight="700" fill="#2563eb">Pinion Spins ↻↺</text>
+      <text x="130" y="106" text-anchor="middle" font-size="9" font-weight="700" fill="#d94826">← Rack Slides Straight Line →</text>
+    </svg>
+  `;
+}
+
 export function renderLevel1MechanicsModule(containerId, onLaunchProject) {
   const root = document.getElementById(containerId);
   if (!root) return;
@@ -426,6 +518,11 @@ export function renderLevel1MechanicsModule(containerId, onLaunchProject) {
     gearDir: 'right',
     pulleyMode: 'exp5',
     pulleyLoad: 1.5,
+    rampDeg: 15,
+    rampSurface: 'wheels',
+    camPhase: 90,
+    camShape: 'oval',
+    ratioMode: 'torque',
   };
 
   function draw() {
@@ -439,23 +536,68 @@ export function renderLevel1MechanicsModule(containerId, onLaunchProject) {
 
     const pulleyEff = ui.pulleyMode === 'exp2' ? ui.pulleyLoad : Number((ui.pulleyLoad * 0.5).toFixed(2));
 
+    // Inclined Plane physics
+    const rad = (ui.rampDeg * Math.PI) / 180;
+    const mu = ui.rampSurface === 'wheels' ? 0.03 : 0.34;
+    const rampEffort = Number(Math.min(1.0, Math.sin(rad) + mu * Math.cos(rad)).toFixed(2));
+    const risePx = ui.rampDeg === 15 ? 24 : ui.rampDeg === 30 ? 44 : 62;
+
+    // Cam follower height (0..28 px lift)
+    const camRad = (ui.camPhase * Math.PI) / 180;
+    const camLiftNorm =
+      ui.camShape === 'snail'
+        ? (ui.camPhase % 360) / 360
+        : 0.5 * (1 - Math.cos(camRad));
+    const camLiftMm = Math.round(camLiftNorm * 24);
+    const followerDropPx = Math.round(camLiftNorm * 20);
+
+    // Gear Ratio physics
+    const ratioMeta =
+      ui.ratioMode === 'torque'
+        ? { drvT: 8, folT: 24, spd: '1/3× Speed', trq: '3× Torque (Climb!)', r1: 14, r2: 34 }
+        : ui.ratioMode === 'equal'
+        ? { drvT: 16, folT: 16, spd: '1× Speed', trq: '1× Torque', r1: 24, r2: 24 }
+        : { drvT: 24, folT: 8, spd: '3× Speed (Fast!)', trq: '1/3× Torque', r1: 34, r2: 14 };
+
     root.innerHTML = `
       <section class="l1-mechanics-wrap">
         <div class="l1-header-row">
           <div>
-            <span class="domain-tag stem" style="margin-bottom:6px;">Ages 7–10 yrs · Beginner</span>
-            <h3>⚙️ Level 1: Mechanics — Build Simple Machines</h3>
-            <p>See how levers, pulleys, wheels &amp; axles bring movement to life — then launch any machine in interactive 3D!</p>
+            <span class="domain-tag stem" style="margin-bottom:6px;">Ages 7–10 yrs · Beginner · Robotics &amp; Mechanical Foundations</span>
+            <h3>⚙️ Level 1: Mechanics — How Robots Move (Before &amp; With Electronics)</h3>
+            <p>Alongside learning LEDs, switches &amp; motors, explore the mechanical building blocks taught in LEGO® Education, VEX GO &amp; Engino STEM Labs!</p>
           </div>
-          <span class="l1-badge-pill">Simple Machines · Hands-On</span>
+          <span class="l1-badge-pill">6 Machines + 6 Live Labs</span>
         </div>
 
+        <!-- PARALLEL ELECTRONICS + MECHANICS BRIDGE -->
+        <div class="parallel-bridge-grid">
+          <div class="pb-col elec">
+            <div class="pb-head">💡 Electronics Track (Ages 7–10)</div>
+            <div class="pb-items">
+              ${PARALLEL_FOUNDATIONS.electronics
+                .map((e) => `<div class="pb-item"><span>${e.icon}</span><div><strong>${esc(e.label)}</strong><small>${esc(e.note)}</small></div></div>`)
+                .join('')}
+            </div>
+          </div>
+          <div class="pb-plus" aria-hidden="true">+</div>
+          <div class="pb-col mech">
+            <div class="pb-head">⚙️ Mechanical Parts Track (Level 1)</div>
+            <div class="pb-items">
+              ${PARALLEL_FOUNDATIONS.mechanics
+                .map((m) => `<div class="pb-item"><span>${m.icon}</span><div><strong>${esc(m.label)}</strong><small>${esc(m.note)}</small></div></div>`)
+                .join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="l1-sub-kicker">Part A · Simple Machines &amp; Robot Mechanisms (Tap any build to inspect its 3D moving model!)</div>
         <div class="l1-builds-grid">
           <article class="l1-build-card">
             ${buildSeesawSvg()}
             <div class="l1-build-body">
               <div class="l1-build-title">⚖️ Seesaw — Lever &amp; Fulcrum</div>
-              <p>Shows how levers tilt and balance weights around a center turning point called a fulcrum.</p>
+              <p>Balances loads around a center fulcrum — includes a glowing 0° green Balance LED bridge!</p>
               <button type="button" class="btn btn-sm btn-primary" data-l1-launch="seesaw-lever-lab">Open Seesaw 3D →</button>
             </div>
           </article>
@@ -473,21 +615,49 @@ export function renderLevel1MechanicsModule(containerId, onLaunchProject) {
             ${buildRickshawSvg()}
             <div class="l1-build-body">
               <div class="l1-build-title">🛺 Rickshaw — Wheel &amp; Axle</div>
-              <p>A rolling three-wheeler build showing how wheels make movement smooth with low friction.</p>
+              <p>A rolling three-wheeler showing how rotating wheels and axles cut friction for robot drivetrains.</p>
               <button type="button" class="btn btn-sm btn-primary" data-l1-launch="rickshaw-wheel-axle">Open Rickshaw 3D →</button>
+            </div>
+          </article>
+
+          <article class="l1-build-card">
+            ${buildCamCrankSvg()}
+            <div class="l1-build-body">
+              <div class="l1-build-title">🥚 Cam &amp; Crank — Spin to Bounce</div>
+              <p>Turns a continuously spinning crank or motor into rhythmic up-and-down waving flag motion!</p>
+              <button type="button" class="btn btn-sm btn-primary" data-l1-launch="cam-crank-automaton">Open Cam &amp; Crank 3D →</button>
+            </div>
+          </article>
+
+          <article class="l1-build-card">
+            ${buildLinkageSvg()}
+            <div class="l1-build-body">
+              <div class="l1-build-title">✂️ Scissor Claw — X-Linkage Arm</div>
+              <p>Crossed pantograph bars multiply small squeezes or servo turns into a long-reach grabber claw!</p>
+              <button type="button" class="btn btn-sm btn-primary" data-l1-launch="scissor-claw-linkage">Open Scissor Claw 3D →</button>
+            </div>
+          </article>
+
+          <article class="l1-build-card">
+            ${buildRackPinionSvg()}
+            <div class="l1-build-body">
+              <div class="l1-build-title">📐 Rack &amp; Pinion + Worm Gate</div>
+              <p>Round pinion teeth push a straight toothed rack bar left &amp; right — used in robot gates &amp; steering!</p>
+              <button type="button" class="btn btn-sm btn-primary" data-l1-launch="rack-pinion-actuator">Open Rack &amp; Pinion 3D →</button>
             </div>
           </article>
         </div>
 
         <div class="exp-lab-head">
           <div>
-            <span class="exp-kicker">🧪 EXPERIMENT LAB™ · AGES 7–10</span>
-            <h4>Test, Observe &amp; Infer Force, Balance, Rotation &amp; Speed</h4>
+            <span class="exp-kicker">🧪 EXPERIMENT LAB™ · AGES 7–10 (CURATED STEM PHYSICS)</span>
+            <h4>Test, Observe &amp; Infer Force, Slope, Cams, Rotation &amp; Torque</h4>
           </div>
-          <span class="exp-hint">Tap the controls on each lab card to see live results!</span>
+          <span class="exp-hint">Tap controls on any of the 6 Experiment Labs below!</span>
         </div>
 
         <div class="exp-cards-grid">
+          <!-- CARD 1: LEVERS -->
           <article class="exp-card">
             <div class="exp-card-top">
               <span class="exp-pill" style="--ep-c:#d94826;--ep-bg:#fdf0ec;">Levers · Exp 2 &amp; 3</span>
@@ -525,10 +695,11 @@ export function renderLevel1MechanicsModule(containerId, onLaunchProject) {
             <button type="button" class="btn btn-sm" style="width:100%;" data-l1-launch="lever-experiment-lab">Open Lever Lab 3D →</button>
           </article>
 
+          <!-- CARD 2: GEAR DIRECTION -->
           <article class="exp-card">
             <div class="exp-card-top">
               <span class="exp-pill" style="--ep-c:#1d5fd6;--ep-bg:#edf3fd;">Gears · Exp 1 &amp; 4</span>
-              <strong>Gear Experiments</strong>
+              <strong>Gear Direction Labs</strong>
             </div>
             <div class="exp-toggles">
               <button type="button" class="exp-tab ${ui.gearMode === 'chain' ? 'active' : ''}" data-exp-set="gearMode:chain">Exp 1: Chain</button>
@@ -574,6 +745,7 @@ export function renderLevel1MechanicsModule(containerId, onLaunchProject) {
             <button type="button" class="btn btn-sm" style="width:100%;" data-l1-launch="gear-experiment-lab">Open Gear Lab 3D →</button>
           </article>
 
+          <!-- CARD 3: PULLEYS -->
           <article class="exp-card">
             <div class="exp-card-top">
               <span class="exp-pill" style="--ep-c:#0f766e;--ep-bg:#e9f6f4;">Pulleys · Exp 2 &amp; 5</span>
@@ -619,6 +791,102 @@ export function renderLevel1MechanicsModule(containerId, onLaunchProject) {
             </div>
             <button type="button" class="btn btn-sm" style="width:100%;" data-l1-launch="pulley-experiment-lab">Open Pulley Lab 3D →</button>
           </article>
+
+          <!-- CARD 4: INCLINED PLANE & FRICTION -->
+          <article class="exp-card">
+            <div class="exp-card-top">
+              <span class="exp-pill" style="--ep-c:#b45309;--ep-bg:#fffbeb;">VEX GO · Engino</span>
+              <strong>Inclined Plane &amp; Friction</strong>
+            </div>
+            <div class="exp-toggles">
+              ${[15, 30, 45].map((d) => `<button type="button" class="exp-tab ${ui.rampDeg === d ? 'active' : ''}" data-exp-set="rampDeg:${d}">${d}° Slope</button>`).join('')}
+            </div>
+            <svg viewBox="0 0 260 112" class="exp-svg" role="img" aria-label="Interactive Inclined Plane Diagram">
+              <rect width="260" height="112" rx="10" class="mech-svg-bg" />
+              <line x1="24" y1="94" x2="236" y2="94" stroke="currentColor" opacity="0.2" stroke-width="2" />
+              <line x1="205" y1="94" x2="205" y2="${94 - risePx}" stroke="#2563eb" stroke-width="6" />
+              <line x1="36" y1="94" x2="208" y2="${94 - risePx}" stroke="#f59e0b" stroke-width="7" stroke-linecap="round" />
+              <!-- Cart or Sliding Block halfway up -->
+              <g transform="translate(122, ${94 - Math.round(risePx * 0.52) - 8}) rotate(${-ui.rampDeg})">
+                <rect x="-16" y="-12" width="32" height="14" rx="3" fill="${ui.rampSurface === 'wheels' ? '#0f766e' : '#78350f'}" />
+                ${ui.rampSurface === 'wheels' ? '<circle cx="-10" cy="4" r="5" fill="#1e293b" /><circle cx="10" cy="4" r="5" fill="#1e293b" />' : ''}
+              </g>
+              <text x="58" y="24" font-size="9" font-weight="700" fill="#d94826">1 kg Cart · ${rampEffort} kgf Pull</text>
+            </svg>
+            <div class="exp-mini-controls">
+              <button type="button" class="exp-chip ${ui.rampSurface === 'wheels' ? 'active' : ''}" data-exp-set="rampSurface:wheels">🛞 Wheels (Low Drag)</button>
+              <button type="button" class="exp-chip ${ui.rampSurface === 'block' ? 'active' : ''}" data-exp-set="rampSurface:block">🪵 Flat Block (Friction)</button>
+            </div>
+            <div class="exp-readout">
+              <span>${ui.rampDeg}° ${ui.rampSurface === 'wheels' ? 'Rolling Cart' : 'Sliding Wood'}</span>
+              <strong>Pull: ${rampEffort} kgf</strong>
+            </div>
+            <button type="button" class="btn btn-sm" style="width:100%;" data-l1-launch="inclined-plane-lab">Open Ramp Lab 3D →</button>
+          </article>
+
+          <!-- CARD 5: CAMS & CRANKS -->
+          <article class="exp-card">
+            <div class="exp-card-top">
+              <span class="exp-pill" style="--ep-c:#d94826;--ep-bg:#fdf0ec;">Engino · Thames &amp; Kosmos</span>
+              <strong>Cams &amp; Cranks Motion</strong>
+            </div>
+            <div class="exp-toggles">
+              <button type="button" class="exp-tab ${ui.camShape === 'oval' ? 'active' : ''}" data-exp-set="camShape:oval">Oval Lobe Cam</button>
+              <button type="button" class="exp-tab ${ui.camShape === 'snail' ? 'active' : ''}" data-exp-set="camShape:snail">Snail Drop Cam</button>
+            </div>
+            <svg viewBox="0 0 260 112" class="exp-svg" role="img" aria-label="Interactive Cam and Follower Diagram">
+              <rect width="260" height="112" rx="10" class="mech-svg-bg" />
+              <g transform="translate(110, 74) rotate(${ui.camPhase})">
+                ${
+                  ui.camShape === 'oval'
+                    ? '<ellipse cx="0" cy="-6" rx="17" ry="24" fill="#d94826" />'
+                    : '<path d="M 0 -26 A 22 22 0 1 1 -16 14 L 0 0 Z" fill="#0f766e" />'
+                }
+                <circle cx="0" cy="0" r="4.5" fill="#fff" />
+              </g>
+              <rect x="94" y="${54 - followerDropPx}" width="32" height="6" rx="2.5" fill="#1d5fd6" />
+              <rect x="107" y="${16 - Math.round(followerDropPx * 0.7)}" width="6" height="38" fill="#64748b" />
+              <rect x="113" y="${16 - Math.round(followerDropPx * 0.7)}" width="24" height="11" rx="3" fill="#facc15" />
+              <text x="194" y="50" text-anchor="middle" font-size="9" font-weight="700" fill="#0f766e">Crank: ${ui.camPhase}°</text>
+              <text x="194" y="65" text-anchor="middle" font-size="9" font-weight="700" fill="#d94826">Lift: +${camLiftMm} mm</text>
+            </svg>
+            <div class="exp-mini-controls">
+              ${[0, 90, 180, 270].map((a) => `<button type="button" class="exp-chip ${ui.camPhase === a ? 'active' : ''}" data-exp-set="camPhase:${a}">${a}° Turn</button>`).join('')}
+            </div>
+            <div class="exp-readout">
+              <span>${ui.camShape === 'oval' ? 'Smooth Bounce' : 'Climb & Drop'}</span>
+              <strong>Lift: +${camLiftMm} mm ↕</strong>
+            </div>
+            <button type="button" class="btn btn-sm" style="width:100%;" data-l1-launch="cam-crank-automaton">Open Cam &amp; Crank 3D →</button>
+          </article>
+
+          <!-- CARD 6: SPEED VS TORQUE GEAR RATIO -->
+          <article class="exp-card">
+            <div class="exp-card-top">
+              <span class="exp-pill" style="--ep-c:#1d5fd6;--ep-bg:#edf3fd;">LEGO 9686 · VEX GO</span>
+              <strong>Speed vs. Torque Ratio</strong>
+            </div>
+            <div class="exp-toggles">
+              <button type="button" class="exp-tab ${ui.ratioMode === 'torque' ? 'active' : ''}" data-exp-set="ratioMode:torque">8T→24T Climb</button>
+              <button type="button" class="exp-tab ${ui.ratioMode === 'equal' ? 'active' : ''}" data-exp-set="ratioMode:equal">16T:16T</button>
+              <button type="button" class="exp-tab ${ui.ratioMode === 'speed' ? 'active' : ''}" data-exp-set="ratioMode:speed">24T→8T Race</button>
+            </div>
+            <svg viewBox="0 0 260 112" class="exp-svg" role="img" aria-label="Interactive Gear Ratio Speed vs Torque Diagram">
+              <rect width="260" height="112" rx="10" class="mech-svg-bg" />
+              ${renderGearSvgShape(102, 58, ratioMeta.r1, ratioMeta.drvT, '#2563eb', 0)}
+              ${renderGearSvgShape(102 + ratioMeta.r1 + ratioMeta.r2 + 4, 58, ratioMeta.r2, ratioMeta.folT, '#d94826', 12)}
+              <text x="102" y="16" text-anchor="middle" font-size="8.5" font-weight="700" fill="#2563eb">Motor (${ratioMeta.drvT}T)</text>
+              <text x="${102 + ratioMeta.r1 + ratioMeta.r2 + 4}" y="16" text-anchor="middle" font-size="8.5" font-weight="700" fill="#d94826">Out (${ratioMeta.folT}T)</text>
+            </svg>
+            <div class="exp-mini-controls">
+              <span style="font-size:11px;color:var(--ink-secondary);font-weight:600;">${ratioMeta.drvT < ratioMeta.folT ? 'Small pushes Big → High Torque Hill Climb!' : ratioMeta.drvT > ratioMeta.folT ? 'Big pushes Small → 3× Fast Wheel Speed!' : 'Equal teeth → Balanced Speed & Force'}</span>
+            </div>
+            <div class="exp-readout">
+              <span>${ratioMeta.spd}</span>
+              <strong>${ratioMeta.trq}</strong>
+            </div>
+            <button type="button" class="btn btn-sm" style="width:100%;" data-l1-launch="rack-pinion-actuator">Open Rack &amp; Worm 3D →</button>
+          </article>
         </div>
       </section>
     `;
@@ -640,4 +908,5 @@ export function renderLevel1MechanicsModule(containerId, onLaunchProject) {
 
   draw();
 }
+
 
