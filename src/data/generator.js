@@ -8,6 +8,13 @@ function matchBaseProject(promptText) {
   if (exact) return exact;
 
   const rules = [
+    { id: 'waste-segregation-bin', test: /waste|segregat|sorter|sorting bin|dustbin|trapdoor|trash|recycle/ },
+    { id: 'robo-soccer-kicker', test: /soccer|kicker|football|striker|acebott.*kick/ },
+    { id: 'esp32cam-surveillance-rover', test: /esp32[- ]?cam|surveillance|spyrover|wifi video|wi-fi video/ },
+    { id: 'huskylens-trisonar-rover', test: /huskylens|tri[- ]?sonar|three ultrasonic|3 ultrasonic/ },
+    { id: 'dual-sonar-obstacle-car', test: /dual[- ]?sonar|2x hc-sr04|two ultrasonic|obstacle car|obstacle avoider/ },
+    { id: 'microbit-joystick-rover', test: /acebott|joystick.*rover|micro:bit.*joystick|wireless rover/ },
+    { id: 'microbit-gesture-tilt-rover', test: /tilt.*rover|micro:bit.*gesture|hand[- ]gesture.*rover/ },
     { id: 'autonomous-drone', test: /drone|quadcopter|uav|fly|flight|helicopter|aerial/ },
     { id: 'robotic-arm-4dof', test: /\barm\b|gripper|claw|manipulator|pick and place|pick-and-place|sorting arm|scarecrow|ping pong|joystick/ },
     { id: 'smart-plant-watering', test: /plant|garden|irrigat|water dispenser|coffee dispenser|soil|moisture|hydropon|greenhouse|farm|agri|pump/ },
@@ -17,7 +24,7 @@ function matchBaseProject(promptText) {
     { id: 'smart-traffic-ai', test: /traffic|signal|pedestrian|crosswalk|intersection|smart city|parking|gate|door lock|disco light|led pattern|security gate/ },
     { id: 'gesture-controlled-bot', test: /gesture|hand|glove|mediapipe|bluetooth|hc-05|wireless robot|voice controlled robot|keypad controlled/ },
     { id: 'voice-assistant-hub', test: /voice|assistant|speech|text to speech|speech to text|sos app|mit app inventor|chatbot|nlp|speaker|smart home hub|quiz bot/ },
-    { id: 'ai-vision-station', test: /vision|camera|object|face|detect|classif|image|opencv|yolo|teachable|sign language|mask|waste|trash|burglar alarm|attendance|crowd management/ },
+    { id: 'ai-vision-station', test: /vision|camera|object|face|detect|classif|image|opencv|yolo|teachable|sign language|mask|burglar alarm|attendance|crowd management/ },
     { id: 'line-follower-bot', test: /line follow|line-follow|track follow|ir follow|maze|black line/ },
     { id: 'navigation-rover', test: /rover|navigat|obstacle|ultrasonic|mars|autonomous car|bot|robot car|path|lidar|explorer|fire fighting|edge detection|cleaning robot|wired rc|keyboard controlled|chassis/ },
   ];

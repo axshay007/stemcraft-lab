@@ -1,6 +1,6 @@
 import './styles.css';
-import { PROJECTS, PROMPT_SUGGESTIONS } from './data/projects.js';
-import { CURRICULUM_MODULES, REFERENCE_CURRICULA } from './data/curricula.js';
+import { PROJECTS, PROMPT_SUGGESTIONS, AGE_GROUPS, SKILL_LEVELS } from './data/projects.js';
+import { CURRICULUM_MODULES, REFERENCE_CURRICULA, RANCHO_AGE_TRACKS } from './data/curricula.js';
 import { ROBOTICS_EXPLORER_SYLLABUS, SYLLABUS_GROUPS } from './data/roboticsSyllabus.js';
 import { adaptProjectForGrade, generateProjectFromPrompt } from './data/generator.js';
 import { Stem3DViewer } from './three/viewer.js';
@@ -67,6 +67,8 @@ const state = {
   customProjects: loadCustomProjects(),
   activeProject: adaptProjectForGrade(PROJECTS[0], 10),
   filterDomain: 'all',
+  filterAge: 'all',
+  filterLevel: 'all',
   modalOpen: false,
   viewerMounted: false,
   simulating: true,
@@ -347,7 +349,8 @@ function renderShell() {
             </div>
           </button>
         </div>
-        <div class="project-grid" id="studio-catalog-grid" style="margin-top:18px;"></div>
+        <div id="studio-age-level-filters" style="margin-top:16px;"></div>
+        <div class="project-grid" id="studio-catalog-grid" style="margin-top:12px;"></div>
       </section>
 
       <!-- Dedicated Section Views -->
@@ -360,7 +363,7 @@ function renderShell() {
     <footer class="site-footer">
       <div class="footer-inner">
         <span><strong>StemCraft Lab</strong> — Interactive K-12 Robotics, AI/ML &amp; STEM Workbench</span>
-        <span>Syllabus structures inspired by Playto Labs, CBSE AI (417/843), CMU Robotics Academy &amp; NEP 2020.</span>
+        <span>Curated with Rancho Labs (7–17 yrs), Playto Labs, CBSE AI (417/843) &amp; CMU Robotics Academy.</span>
       </div>
     </footer>
 
@@ -371,6 +374,9 @@ function renderShell() {
   initViewer();
   renderWorkbenchHeader();
   renderBlueprintBody();
+  renderAgeLevelFilterStrip('studio-age-level-filters', () => {
+    renderCatalogGrid('studio-catalog-grid', state.filterDomain);
+  });
   renderCatalogGrid('studio-catalog-grid', state.filterDomain);
 }
 
@@ -391,7 +397,7 @@ function initViewer() {
         .join('');
     },
   });
-  viewer.loadArchetype(state.activeProject.archetype);
+  viewer.loadArchetype(state.activeProject.archetype, state.activeProject.archetypeConfig || {});
   state.viewerMounted = true;
 }
 
@@ -713,6 +719,8 @@ function getArchetypeEmoji(arch) {
   return (
     {
       rover: '🛞',
+      soccer: '⚽',
+      sorter: '♻️',
       arm: '🦾',
       solar: '☀️',
       camera: '📷',
@@ -730,9 +738,57 @@ function getDomainImage(domain) {
   return './images/track_robotics.jpg';
 }
 
+function matchesAgeAndLevel(proj) {
+  const ageOk = state.filterAge === 'all' || proj.ageGroup === state.filterAge;
+  const levelOk = state.filterLevel === 'all' || (proj.level || 'Intermediate') === state.filterLevel;
+  return ageOk && levelOk;
+}
+
+function renderAgeLevelFilterStrip(containerId, onChange) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = `
+    <div class="curator-filter-strip">
+      <div class="filter-group-row">
+        <span class="filter-group-lbl">Age Group:</span>
+        <button type="button" class="filter-pill ${state.filterAge === 'all' ? 'active' : ''}" data-age-filter="all">All Ages</button>
+        ${AGE_GROUPS.map(
+          (a) => `<button type="button" class="filter-pill ${state.filterAge === a ? 'active' : ''}" data-age-filter="${esc(a)}">${esc(a)}</button>`
+        ).join('')}
+      </div>
+      <div class="filter-group-row">
+        <span class="filter-group-lbl">Level:</span>
+        <button type="button" class="filter-pill ${state.filterLevel === 'all' ? 'active' : ''}" data-lvl-filter="all">All Levels</button>
+        ${SKILL_LEVELS.map(
+          (l) => `<button type="button" class="filter-pill ${state.filterLevel === l ? 'active' : ''}" data-lvl-filter="${esc(l)}">${esc(l)}</button>`
+        ).join('')}
+      </div>
+    </div>
+  `;
+
+  el.querySelectorAll('[data-age-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.filterAge = btn.dataset.ageFilter;
+      renderAgeLevelFilterStrip(containerId, onChange);
+      onChange?.();
+    });
+  });
+
+  el.querySelectorAll('[data-lvl-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.filterLevel = btn.dataset.lvlFilter;
+      renderAgeLevelFilterStrip(containerId, onChange);
+      onChange?.();
+    });
+  });
+}
+
 function renderProjectCardHtml(proj) {
   const isActive = state.activeProject.baseProjectId === proj.id || state.activeProject.id === proj.id;
   const shortLine = proj.summary.split('.')[0];
+  const lvl = proj.level || 'Intermediate';
+  const lvlCls = lvl.toLowerCase();
+  const age = proj.ageGroup || '11–13 yrs';
   return `
     <article class="project-card ${isActive ? 'active' : ''}" data-open-project="${esc(proj.id)}">
       <div class="pc-thumb">
@@ -741,13 +797,13 @@ function renderProjectCardHtml(proj) {
       </div>
       <div class="pc-top">
         <span class="domain-tag ${proj.domain}">${domainLabel(proj.domain)}</span>
-        <span class="pc-grade">G${esc(proj.gradeRange)}</span>
+        <span class="age-pill">${esc(age)}</span>
       </div>
       <h3 class="pc-title">${esc(proj.title)}</h3>
       <p class="pc-desc">${esc(shortLine.length > 78 ? `${shortLine.slice(0, 75)}…` : shortLine)}</p>
       <div class="pc-footer">
-        <span>${esc(proj.difficulty)} · ₹${proj.costInr}</span>
-        <span style="color:var(--ink);">3D Lab →</span>
+        <span class="level-badge ${lvlCls}">${esc(lvl)}</span>
+        <span style="color:var(--ink);">₹${proj.costInr} · 3D Lab →</span>
       </div>
     </article>
   `;
@@ -756,8 +812,13 @@ function renderProjectCardHtml(proj) {
 function renderCatalogGrid(containerId, domainFilter = 'all') {
   const el = document.getElementById(containerId);
   if (!el) return;
-  const list = allProjects().filter((p) => domainFilter === 'all' || p.domain === domainFilter);
-  el.innerHTML = list.map(renderProjectCardHtml).join('');
+  const list = allProjects().filter(
+    (p) => (domainFilter === 'all' || p.domain === domainFilter) && matchesAgeAndLevel(p)
+  );
+  el.innerHTML =
+    list.length > 0
+      ? list.map(renderProjectCardHtml).join('')
+      : `<div style="grid-column:1/-1;padding:28px;text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:14px;color:var(--ink-secondary);">No projects match <strong>${esc(state.filterAge)}</strong> · <strong>${esc(state.filterLevel)}</strong>. Tap <em>All Ages</em> or <em>All Levels</em> above to reset.</div>`;
   el.querySelectorAll('[data-open-project]').forEach((card) => {
     card.addEventListener('click', () => {
       openProjectInStudio(card.dataset.openProject);
@@ -904,7 +965,7 @@ function renderDomainSection(domainKey) {
   const meta = {
     robotics: {
       title: '🤖 Robotics Lab',
-      chips: ['🛞 Rovers', '🦾 Arms', '🚁 Drones', '🗺️ 50 Classes'],
+      chips: ['🛞 Rovers', '⚽ Robo Soccer', '♻️ Waste Sorter', '🗺️ 50 Classes'],
       img: './images/track_robotics.jpg',
     },
     ai: {
@@ -919,7 +980,6 @@ function renderDomainSection(domainKey) {
     },
   }[domainKey];
 
-  const items = allProjects().filter((p) => p.domain === domainKey);
   target.innerHTML = `
     <div class="domain-hero-card">
       <div>
@@ -932,15 +992,40 @@ function renderDomainSection(domainKey) {
       </div>
       <img class="domain-hero-art" src="${meta.img}" alt="${esc(meta.title)} illustration" />
     </div>
-    <div class="project-grid" id="grid-${domainKey}">
-      ${items.map(renderProjectCardHtml).join('')}
-    </div>
+    ${
+      domainKey === 'robotics'
+        ? `<div class="rancho-age-grid">
+             ${RANCHO_AGE_TRACKS.map(
+               (r) => `
+               <button type="button" class="rancho-age-card ${state.filterAge === r.age ? 'active' : ''}" data-rancho-age="${esc(r.age)}" style="--r-color:${r.color};--r-bg:${r.bg};">
+                 <div class="rancho-age-top">
+                   <span class="rancho-age-title">${r.icon} ${esc(r.age)}</span>
+                   <span class="age-pill">${esc(r.grades)}</span>
+                 </div>
+                 <div class="rancho-age-sub">${esc(r.badge)}</div>
+                 <div class="rancho-age-desc">${esc(r.focus)}</div>
+               </button>`
+             ).join('')}
+           </div>`
+        : ''
+    }
+    <div id="${domainKey}-age-level-filters"></div>
+    <div class="project-grid" id="grid-${domainKey}"></div>
     ${domainKey === 'robotics' ? '<div id="robotics-syllabus-slot"></div>' : ''}
   `;
 
-  target.querySelectorAll('[data-open-project]').forEach((card) => {
-    card.addEventListener('click', () => openProjectInStudio(card.dataset.openProject));
+  const refreshGrid = () => renderCatalogGrid(`grid-${domainKey}`, domainKey);
+  renderAgeLevelFilterStrip(`${domainKey}-age-level-filters`, refreshGrid);
+  refreshGrid();
+
+  target.querySelectorAll('[data-rancho-age]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const chosen = btn.dataset.ranchoAge;
+      state.filterAge = state.filterAge === chosen ? 'all' : chosen;
+      renderDomainSection(domainKey);
+    });
   });
+
   target.querySelector('[data-quick-add]')?.addEventListener('click', () => {
     openImportModal(domainKey);
   });
@@ -955,11 +1040,26 @@ function renderCurriculumView() {
   el.innerHTML = `
     <div class="section-head top">
       <div>
-        <span class="meta-pill" style="margin-bottom:8px;display:inline-block;">Grades 1–12 Progression</span>
+        <span class="meta-pill" style="margin-bottom:8px;display:inline-block;">Ages 7–17 · Beginner → Intermediate → Advanced</span>
         <h2>Structured K-12 Robotics, AI &amp; STEM Curriculum</h2>
-        <p>Featuring your complete 50-class Robotics Explorer V2 syllabus alongside modules inspired by Playto Labs, CBSE AI (Codes 417 &amp; 843), and Carnegie Mellon Robotics Academy.</p>
+        <p>Curated with Rancho Labs age pathways (7–10, 11–13, 14–17 yrs), your 50-class Robotics Explorer V2 syllabus, Playto Labs, CBSE AI (417/843), and CMU Robotics Academy.</p>
       </div>
       <button class="btn btn-primary" type="button" id="curr-add-btn">+ Import Custom Syllabus Projects</button>
+    </div>
+
+    <div class="rancho-age-grid">
+      ${RANCHO_AGE_TRACKS.map(
+        (r) => `
+        <button type="button" class="rancho-age-card" data-starter-proj="${esc(r.starterProjectId)}" style="--r-color:${r.color};--r-bg:${r.bg};">
+          <div class="rancho-age-top">
+            <span class="rancho-age-title">${r.icon} ${esc(r.age)}</span>
+            <span class="age-pill">${esc(r.grades)}</span>
+          </div>
+          <div class="rancho-age-sub">${esc(r.badge)} · ${esc(r.program)}</div>
+          <div class="rancho-age-desc">${esc(r.focus)}</div>
+          <span style="font-size:11.5px;font-weight:700;color:var(--ink);margin-top:4px;">Launch Starter Build in 3D →</span>
+        </button>`
+      ).join('')}
     </div>
 
     <div class="curriculum-grid">
@@ -1020,6 +1120,9 @@ function renderCurriculumView() {
     </table>
   `;
 
+  el.querySelectorAll('[data-starter-proj]').forEach((btn) => {
+    btn.addEventListener('click', () => openProjectInStudio(btn.dataset.starterProj));
+  });
   el.querySelectorAll('[data-launch]').forEach((btn) => {
     btn.addEventListener('click', () => openProjectInStudio(btn.dataset.launch));
   });
@@ -1045,7 +1148,7 @@ function openProjectInStudio(projectId) {
 
   switchView('studio');
   viewer?.setExplode(0);
-  viewer?.loadArchetype(found.archetype);
+  viewer?.loadArchetype(found.archetype, found.archetypeConfig || {});
   renderInspector();
   renderWorkbenchHeader();
   renderBlueprintBody();
@@ -1094,7 +1197,7 @@ async function handlePromptGenerate(promptText, grade, domainHint) {
   if (eVal) eVal.textContent = '0%';
 
   viewer?.setExplode(0);
-  viewer?.loadArchetype(generated.archetype);
+  viewer?.loadArchetype(generated.archetype, generated.archetypeConfig || {});
   renderInspector();
   renderWorkbenchHeader();
   renderBlueprintBody();
@@ -1143,7 +1246,9 @@ function openImportModal(defaultDomain = 'robotics') {
           <div class="field">
             <label for="imp-arch">3D Hardware Base Model</label>
             <select id="imp-arch">
-              <option value="rover">Navigation Rover (4WD)</option>
+              <option value="rover">Navigation Rover (2WD / 4WD)</option>
+              <option value="soccer">Robo Soccer Bot (Dual L298N + Kicker)</option>
+              <option value="sorter">Waste Segregation Bin (Stepper + Servo)</option>
               <option value="arm">4-DOF Robotic Arm</option>
               <option value="camera">AI Vision Camera Station</option>
               <option value="solar">Solar Tracker / Weather Rig</option>

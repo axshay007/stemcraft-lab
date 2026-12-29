@@ -85,7 +85,49 @@ export const CURRICULUM_MODULES = [
   },
 ];
 
+export const RANCHO_AGE_TRACKS = [
+  {
+    age: '7–10 yrs',
+    grades: 'Grades 2–5',
+    badge: 'Beginner · Junior Makers',
+    icon: '🧩',
+    color: '#0f766e',
+    bg: '#e9f6f4',
+    program: 'Robotics & Coding Junior',
+    focus: 'First circuits, sensors, micro:bit wireless rovers & visual blocks.',
+    starterProjectId: 'microbit-joystick-rover',
+  },
+  {
+    age: '11–13 yrs',
+    grades: 'Grades 6–8',
+    badge: 'Intermediate · Young Innovators',
+    icon: '⚙️',
+    color: '#d94826',
+    bg: '#fdf0ec',
+    program: 'Robotics + Python & AI',
+    focus: 'Arduino C++, L298N motor drivers, dual-sonar bots, Robo Soccer & Waste Sorter.',
+    starterProjectId: 'dual-sonar-obstacle-car',
+  },
+  {
+    age: '14–17 yrs',
+    grades: 'Grades 9–12',
+    badge: 'Advanced · AI Accelerator',
+    icon: '🚀',
+    color: '#1d5fd6',
+    bg: '#edf3fd',
+    program: 'AI + Edge Robotics Capstone',
+    focus: 'ESP32-CAM Wi-Fi streaming, HuskyLens computer vision, drones & ML portfolios.',
+    starterProjectId: 'huskylens-trisonar-rover',
+  },
+];
+
 export const REFERENCE_CURRICULA = [
+  {
+    org: 'Rancho Labs (IHFC, IIT Delhi)',
+    focus: 'Ages 7–17 · Beginner → Intermediate → Advanced',
+    structure: 'Learn → Build → Innovate methodology across 7–10 yrs, 11–13 yrs, and 14–17 yrs: Robotics & Coding, Python & AI, AI Accelerator & Game Dev.',
+    url: 'https://home.rancholabs.com/#course',
+  },
   {
     org: 'Robotics Explorer V2 (Your PDF)',
     focus: '50-Class Arduino & Block Coding Syllabus',
@@ -109,11 +151,5 @@ export const REFERENCE_CURRICULA = [
     focus: 'Certified K–12 CS-STEM Robotics',
     structure: 'Arduino, Jetson, VEX & virtual robots reinforcing proportional math, debugging, and computational thinking.',
     url: 'https://www.cmu.edu/roboticsacademy/',
-  },
-  {
-    org: 'STEMpedia / NEP 2020 Tracks',
-    focus: 'Grades 1–12 AI & Robotics Labs',
-    structure: 'Foundational simple machines through middle-stage Arduino/IoT to senior secondary drones and AI robotics.',
-    url: 'https://thestempedia.com/',
   },
 ];

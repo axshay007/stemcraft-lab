@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildArchetypeAssembly } from './assemblies.js';
 
 export class Stem3DViewer {
@@ -43,8 +44,8 @@ export class Stem3DViewer {
 
     this.scene = new THREE.Scene();
 
-    this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
-    this.camera.position.set(5.4, 4.1, 5.6);
+    this.camera = new THREE.PerspectiveCamera(38, w / h, 0.1, 100);
+    this.camera.position.set(5.2, 4.2, 5.4);
 
     try {
       this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -58,8 +59,15 @@ export class Stem3DViewer {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 1.05;
     this.container.appendChild(this.renderer.domElement);
+
+    // High-quality studio IBL reflections for realistic acrylic, aluminum, and brass
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environment = this.envTexture;
+    this.scene.environmentIntensity = 0.65;
+    pmrem.dispose();
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
@@ -131,7 +139,7 @@ export class Stem3DViewer {
     this._animate();
   }
 
-  loadArchetype(archetype) {
+  loadArchetype(archetype, config = {}) {
     if (!this.renderer) return;
     // Clear previous groups cleanly
     [this.root, this.wiresGroup, this.envGroup].forEach((grp) => {
@@ -158,6 +166,7 @@ export class Stem3DViewer {
       partMap: this.partMap,
       wires: this.wires,
       updateSim: null,
+      config,
     };
     buildArchetypeAssembly(archetype, ctx);
     this.updateSim = ctx.updateSim;

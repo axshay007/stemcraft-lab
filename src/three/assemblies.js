@@ -1,15 +1,76 @@
 import * as THREE from 'three';
 
 function mat(color, opts = {}) {
-  return new THREE.MeshStandardMaterial({
+  return new THREE.MeshPhysicalMaterial({
     color,
-    roughness: opts.roughness ?? 0.45,
-    metalness: opts.metalness ?? 0.15,
+    roughness: opts.roughness ?? 0.42,
+    metalness: opts.metalness ?? 0.12,
+    clearcoat: opts.clearcoat ?? 0,
+    clearcoatRoughness: opts.clearcoatRoughness ?? 0.25,
+    transmission: opts.transmission ?? 0,
     transparent: opts.transparent ?? false,
     opacity: opts.opacity ?? 1,
     emissive: opts.emissive ?? 0x000000,
     emissiveIntensity: opts.emissiveIntensity ?? 0,
   });
+}
+
+// Smooth beveled rounded-corner plate (like laser-cut frosted acrylic or PCBs)
+function createRoundedPlateGeo(w, d, h, radius = 0.22, bevel = 0.025) {
+  const hw = w / 2 - bevel;
+  const hd = d / 2 - bevel;
+  const r = Math.min(radius, hw * 0.45, hd * 0.45);
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw + r, -hd);
+  shape.lineTo(hw - r, -hd);
+  shape.quadraticCurveTo(hw, -hd, hw, -hd + r);
+  shape.lineTo(hw, hd - r);
+  shape.quadraticCurveTo(hw, hd, hw - r, hd);
+  shape.lineTo(-hw + r, hd);
+  shape.quadraticCurveTo(-hw, hd, -hw, hd - r);
+  shape.lineTo(-hw, -hd + r);
+  shape.quadraticCurveTo(-hw, -hd, -hw + r, -hd);
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: Math.max(0.01, h - bevel * 2),
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 4,
+    curveSegments: 14,
+  });
+  geo.rotateX(-Math.PI / 2);
+  geo.center();
+  return geo;
+}
+
+// V-shaped rounded front rover deck matching obstacle_car_documentation & image.png
+function createVChassisGeo(w, d, h, noseTaper = 0.34, radius = 0.22) {
+  const hw = w / 2;
+  const hd = d / 2;
+  const r = radius;
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw + r, -hd);
+  shape.lineTo(hw - r, -hd);
+  shape.quadraticCurveTo(hw, -hd, hw, -hd + r);
+  shape.lineTo(hw, hd * 0.38);
+  shape.lineTo(hw - noseTaper, hd);
+  shape.lineTo(-hw + noseTaper, hd);
+  shape.lineTo(-hw, hd * 0.38);
+  shape.lineTo(-hw, -hd + r);
+  shape.quadraticCurveTo(-hw, -hd, -hw + r, -hd);
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: Math.max(0.02, h - 0.03),
+    bevelEnabled: true,
+    bevelThickness: 0.018,
+    bevelSize: 0.018,
+    bevelSegments: 4,
+    curveSegments: 12,
+  });
+  geo.rotateX(-Math.PI / 2);
+  geo.center();
+  return geo;
 }
 
 function registerPart(ctx, partId, name, desc, object, explodeOffset = [0, 0, 0], labelOffset = [0, 0.45, 0]) {
@@ -39,7 +100,7 @@ function registerPart(ctx, partId, name, desc, object, explodeOffset = [0, 0, 0]
   return object;
 }
 
-function addWire(ctx, wireId, fromVec, toVec, colorHex, arcHeight = 0.48) {
+function addWire(ctx, wireId, fromVec, toVec, colorHex, arcHeight = 0.42) {
   const start = new THREE.Vector3(...fromVec);
   const end = new THREE.Vector3(...toVec);
   const mid = start.clone().lerp(end, 0.5);
@@ -48,11 +109,11 @@ function addWire(ctx, wireId, fromVec, toVec, colorHex, arcHeight = 0.48) {
   const ctrl2 = end.clone().lerp(mid, 0.65);
   const curve = new THREE.CatmullRomCurve3([start, ctrl1, mid, ctrl2, end]);
 
-  const geo = new THREE.TubeGeometry(curve, 28, 0.026, 8, false);
+  const geo = new THREE.TubeGeometry(curve, 32, 0.024, 10, false);
   const material = new THREE.MeshStandardMaterial({
     color: new THREE.Color(colorHex),
-    roughness: 0.32,
-    metalness: 0.08,
+    roughness: 0.28,
+    metalness: 0.05,
     emissive: new THREE.Color(colorHex),
     emissiveIntensity: 0.14,
   });
@@ -60,8 +121,7 @@ function addWire(ctx, wireId, fromVec, toVec, colorHex, arcHeight = 0.48) {
   tube.userData.wireId = wireId;
   ctx.wiresGroup.add(tube);
 
-  // Flowing signal pulse bead
-  const pulseGeo = new THREE.SphereGeometry(0.048, 12, 12);
+  const pulseGeo = new THREE.SphereGeometry(0.044, 12, 12);
   const pulseMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const pulse = new THREE.Mesh(pulseGeo, pulseMat);
   ctx.wiresGroup.add(pulse);
@@ -72,124 +132,253 @@ function addWire(ctx, wireId, fromVec, toVec, colorHex, arcHeight = 0.48) {
     tube,
     material,
     pulse,
-    phase: (ctx.wires.length * 0.23) % 1,
-    speed: 0.38 + (ctx.wires.length % 3) * 0.08,
+    phase: (ctx.wires.length * 0.21) % 1,
+    speed: 0.36 + (ctx.wires.length % 3) * 0.08,
     colorHex,
   });
 }
 
+/* ==================== DETAILED HARDWARE MODULES ==================== */
 function createArduinoUno() {
   const g = new THREE.Group();
-  // Teal-green PCB
-  const pcb = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.07, 1.05), mat(0x006f74, { roughness: 0.38, metalness: 0.12 }));
+  // Clean blue/teal rounded PCB (matching RanchoLabs & image.png UNO)
+  const pcb = new THREE.Mesh(
+    createRoundedPlateGeo(1.46, 1.06, 0.065, 0.08, 0.012),
+    mat(0x0077b6, { roughness: 0.32, metalness: 0.1, clearcoat: 0.35 })
+  );
   g.add(pcb);
-  // USB-B metallic port
-  const usb = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.28), mat(0xcad1d8, { roughness: 0.24, metalness: 0.85 }));
-  usb.position.set(-0.62, 0.14, -0.2);
+  // Metallic USB-B port
+  const usb = new THREE.Mesh(
+    createRoundedPlateGeo(0.32, 0.28, 0.22, 0.03, 0.01),
+    mat(0xd8dee6, { roughness: 0.2, metalness: 0.88 })
+  );
+  usb.position.set(-0.6, 0.14, -0.2);
   g.add(usb);
   // DC Barrel Jack
-  const dc = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.22), mat(0x18181b, { roughness: 0.6 }));
-  dc.position.set(-0.62, 0.12, 0.28);
+  const dc = new THREE.Mesh(
+    createRoundedPlateGeo(0.28, 0.22, 0.2, 0.03, 0.01),
+    mat(0x18181b, { roughness: 0.5 })
+  );
+  dc.position.set(-0.6, 0.13, 0.28);
   g.add(dc);
-  // ATmega328P DIP chip
-  const chip = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.075, 0.16), mat(0x202227, { roughness: 0.52 }));
-  chip.position.set(0.18, 0.068, 0.16);
+  // ATmega328P DIP IC
+  const chip = new THREE.Mesh(
+    createRoundedPlateGeo(0.68, 0.17, 0.075, 0.02, 0.008),
+    mat(0x1f2228, { roughness: 0.48 })
+  );
+  chip.position.set(0.16, 0.07, 0.15);
   g.add(chip);
-  // Pin headers along edges
-  const hdr1 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 0.08), mat(0x18181b, { roughness: 0.6 }));
+  // Black female pin headers + gold tips
+  const hdrMat = mat(0x18181b, { roughness: 0.55 });
+  const hdr1 = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.14, 0.08), hdrMat);
   hdr1.position.set(0.08, 0.09, -0.44);
-  g.add(hdr1);
-  const hdr2 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.14, 0.08), mat(0x18181b, { roughness: 0.6 }));
+  const hdr2 = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.14, 0.08), hdrMat);
   hdr2.position.set(0.14, 0.09, 0.44);
-  g.add(hdr2);
-  // Gold pins strip hint
-  const gold = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.05, 0.03), mat(0xeab308, { roughness: 0.22, metalness: 0.9 }));
-  gold.position.set(0.08, 0.15, -0.44);
-  g.add(gold);
-  // Reset button
-  const rst = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.08, 12), mat(0xdc2626, { roughness: 0.4 }));
+  const gold = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.03, 0.035), mat(0xeab308, { metalness: 0.92, roughness: 0.2 }));
+  gold.position.set(0.08, 0.16, -0.44);
+  g.add(hdr1, hdr2, gold);
+  // White reset button + green power LED
+  const rst = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.08, 16), mat(0xf8fafc, { roughness: 0.35 }));
   rst.position.set(-0.56, 0.065, -0.42);
-  g.add(rst);
-  // Power green LED
-  const pwrLed = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.04), mat(0x22c55e, { emissive: 0x22c55e, emissiveIntensity: 1.5 }));
+  const pwrLed = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 12), mat(0x22c55e, { emissive: 0x22c55e, emissiveIntensity: 1.6 }));
   pwrLed.position.set(0.54, 0.055, -0.18);
-  g.add(pwrLed);
+  g.add(rst, pwrLed);
+  return g;
+}
+
+function createMicrobitExtender() {
+  const g = new THREE.Group();
+  // Green/black extender base
+  const ext = new THREE.Mesh(
+    createRoundedPlateGeo(1.15, 0.92, 0.14, 0.08, 0.015),
+    mat(0x1f2937, { roughness: 0.42, clearcoat: 0.2 })
+  );
+  g.add(ext);
+  // Vertical BBC micro:bit PCB slotted in
+  const mb = new THREE.Mesh(
+    createRoundedPlateGeo(0.82, 0.07, 0.65, 0.05, 0.01),
+    mat(0x111827, { roughness: 0.38 })
+  );
+  mb.position.set(0, 0.36, 0);
+  g.add(mb);
+  // Gold edge connector
+  const edge = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.1, 0.08), mat(0xeab308, { metalness: 0.9, roughness: 0.2 }));
+  edge.position.set(0, 0.1, 0);
+  g.add(edge);
+  // 5x5 Red LED matrix (lit heart/dot)
+  const ledMat = mat(0xef4444, { emissive: 0xef4444, emissiveIntensity: 1.5 });
+  const offMat = mat(0x3f3f46, { roughness: 0.5 });
+  const pattern = [
+    [0, 1, 0, 1, 0],
+    [1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1],
+    [0, 1, 1, 1, 0],
+    [0, 0, 1, 0, 0],
+  ];
+  for (let r = 0; r < 5; r++) {
+    for (let c = 0; c < 5; c++) {
+      const dot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.025), pattern[r][c] ? ledMat : offMat);
+      dot.position.set((c - 2) * 0.09, 0.42 + (2 - r) * 0.08, 0.042);
+      g.add(dot);
+    }
+  }
+  // Yellow pin strips along extender edges
+  const pinBar = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.1, 0.12), mat(0xfacc15, { roughness: 0.4 }));
+  pinBar.position.set(0, 0.1, 0.34);
+  g.add(pinBar);
+  return g;
+}
+
+function createEsp32Cam() {
+  const g = new THREE.Group();
+  const pcb = new THREE.Mesh(
+    createRoundedPlateGeo(0.75, 0.58, 0.07, 0.06, 0.01),
+    mat(0x1f2937, { roughness: 0.38, clearcoat: 0.25 })
+  );
+  g.add(pcb);
+  // Metallic RF shield can
+  const shield = new THREE.Mesh(
+    createRoundedPlateGeo(0.38, 0.34, 0.08, 0.03, 0.008),
+    mat(0xd1d5db, { metalness: 0.88, roughness: 0.22 })
+  );
+  shield.position.set(-0.1, 0.06, 0);
+  g.add(shield);
+  // Camera turret + OV2640 lens
+  const mount = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.34, 0.28), mat(0x111827));
+  mount.position.set(0.26, 0.2, 0);
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.16, 24), mat(0x18181b, { metalness: 0.4 }));
+  barrel.rotation.z = Math.PI / 2;
+  barrel.position.set(0.4, 0.24, 0);
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 20), mat(0x1d4ed8, { metalness: 0.9, roughness: 0.05, emissive: 0x2563eb, emissiveIntensity: 0.45 }));
+  glass.rotation.z = Math.PI / 2;
+  glass.position.set(0.48, 0.24, 0);
+  // Flash LED
+  const flash = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.08), mat(0xfef08a, { emissive: 0xfde047, emissiveIntensity: 0.5 }));
+  flash.position.set(0.38, 0.09, 0.14);
+  g.add(mount, barrel, glass, flash);
   return g;
 }
 
 function createL298N() {
   const g = new THREE.Group();
-  const pcb = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.06, 0.86), mat(0xb91c1c, { roughness: 0.42, metalness: 0.1 }));
+  const pcb = new THREE.Mesh(
+    createRoundedPlateGeo(0.84, 0.84, 0.06, 0.06, 0.01),
+    mat(0xdc2626, { roughness: 0.35, clearcoat: 0.3 })
+  );
   g.add(pcb);
-  // Black heatsink block with fins
-  const hsBase = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.42, 0.16), mat(0x18181b, { roughness: 0.35, metalness: 0.6 }));
-  hsBase.position.set(0, 0.24, -0.05);
+  // Beveled black heatsink with fins
+  const hsBase = new THREE.Mesh(createRoundedPlateGeo(0.48, 0.16, 0.38, 0.02, 0.008), mat(0x18181b, { roughness: 0.3, metalness: 0.65 }));
+  hsBase.position.set(0, 0.22, -0.04);
   g.add(hsBase);
   for (let i = -2; i <= 2; i++) {
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.42, 0.24), mat(0x27272a, { roughness: 0.3, metalness: 0.65 }));
-    fin.position.set(i * 0.1, 0.24, -0.1);
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.38, 0.22), mat(0x27272a, { roughness: 0.28, metalness: 0.7 }));
+    fin.position.set(i * 0.095, 0.22, -0.08);
     g.add(fin);
   }
-  // Blue screw terminal blocks
-  const termGeo = new THREE.BoxGeometry(0.22, 0.22, 0.38);
-  const termMat = mat(0x1d4ed8, { roughness: 0.45 });
-  const tL = new THREE.Mesh(termGeo, termMat); tL.position.set(-0.34, 0.13, 0); g.add(tL);
-  const tR = new THREE.Mesh(termGeo, termMat); tR.position.set(0.34, 0.13, 0); g.add(tR);
-  // Capacitor cans
-  const cap1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.26, 16), mat(0x1f2937, { metalness: 0.3 }));
-  cap1.position.set(-0.18, 0.16, 0.24);
-  g.add(cap1);
+  // Crisp blue terminal blocks matching image.png
+  const termMat = mat(0x2563eb, { roughness: 0.4 });
+  const tL = new THREE.Mesh(createRoundedPlateGeo(0.2, 0.36, 0.2, 0.02, 0.008), termMat); tL.position.set(-0.32, 0.12, 0.04);
+  const tR = tL.clone(); tR.position.set(0.32, 0.12, 0.04);
+  const tFront = new THREE.Mesh(createRoundedPlateGeo(0.36, 0.18, 0.2, 0.02, 0.008), termMat); tFront.position.set(0, 0.12, 0.32);
+  g.add(tL, tR, tFront);
   return g;
 }
 
 function createUltrasonicHead() {
   const g = new THREE.Group();
-  const pcb = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.42, 0.92), mat(0x1d4ed8, { roughness: 0.35 }));
+  const pcb = new THREE.Mesh(
+    createRoundedPlateGeo(0.18, 0.92, 0.42, 0.05, 0.01),
+    mat(0x1d4ed8, { roughness: 0.32, clearcoat: 0.3 })
+  );
   g.add(pcb);
-  // Twin silver ultrasonic cans
-  const canGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.24, 24);
-  const canMat = mat(0xd4d8df, { roughness: 0.22, metalness: 0.88 });
-  const meshMat = mat(0x374151, { roughness: 0.6 });
+  const canMat = mat(0xe2e8f0, { roughness: 0.18, metalness: 0.92 });
+  const ringMat = mat(0x1f2937, { roughness: 0.5 });
   for (const z of [-0.25, 0.25]) {
-    const can = new THREE.Mesh(canGeo, canMat);
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.22, 28), canMat);
     can.rotation.z = Math.PI / 2;
-    can.position.set(0.18, 0, z);
-    g.add(can);
-    const face = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.02, 20), meshMat);
-    face.rotation.z = Math.PI / 2;
-    face.position.set(0.3, 0, z);
-    g.add(face);
+    can.position.set(0.16, 0, z);
+    const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.23, 20), ringMat);
+    inner.rotation.z = Math.PI / 2;
+    inner.position.set(0.165, 0, z);
+    g.add(can, inner);
   }
+  // Center crystal oscillator silver pill
+  const xtal = new THREE.Mesh(createRoundedPlateGeo(0.08, 0.18, 0.08, 0.03, 0.005), canMat);
+  xtal.position.set(0.1, 0.02, 0);
+  g.add(xtal);
+  return g;
+}
+
+function createHuskyLens() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    createRoundedPlateGeo(0.24, 0.98, 0.72, 0.08, 0.015),
+    mat(0x111827, { roughness: 0.35, clearcoat: 0.2 })
+  );
+  g.add(body);
+  // Glowing color screen on back
+  const screen = new THREE.Mesh(
+    createRoundedPlateGeo(0.04, 0.76, 0.5, 0.04, 0.005),
+    mat(0x0ea5e9, { emissive: 0x0284c7, emissiveIntensity: 0.85, roughness: 0.15 })
+  );
+  screen.position.set(-0.12, 0, 0);
+  // Front camera lens + 2 white LED eyes
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.18, 24), mat(0x27272a, { metalness: 0.6 }));
+  lens.rotation.z = Math.PI / 2;
+  lens.position.set(0.16, 0.04, 0);
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.19, 20), mat(0x1d4ed8, { metalness: 0.9, emissive: 0x3b82f6, emissiveIntensity: 0.4 }));
+  glass.rotation.z = Math.PI / 2;
+  glass.position.set(0.165, 0.04, 0);
+  g.add(screen, lens, glass);
   return g;
 }
 
 function createWheel(radius = 0.48, width = 0.26) {
   const g = new THREE.Group();
-  const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 28), mat(0x1e2025, { roughness: 0.88, metalness: 0.05 }));
+  const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 32), mat(0x1f2228, { roughness: 0.86, metalness: 0.04 }));
   tire.rotation.x = Math.PI / 2;
   g.add(tire);
-  // Yellow sporty rim
-  const rim = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.62, radius * 0.62, width + 0.02, 18), mat(0xfacc15, { roughness: 0.38 }));
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.6, radius * 0.6, width + 0.02, 24), mat(0xfacc15, { roughness: 0.34, clearcoat: 0.25 }));
   rim.rotation.x = Math.PI / 2;
   g.add(rim);
-  // Tread nubs / spokes so spinning is super visible!
-  const spokeGeo = new THREE.BoxGeometry(radius * 0.9, 0.07, width + 0.04);
-  const spokeMat = mat(0x18181b, { roughness: 0.6 });
-  const s1 = new THREE.Mesh(spokeGeo, spokeMat);
-  const s2 = new THREE.Mesh(spokeGeo, spokeMat);
-  s2.rotation.z = Math.PI / 2;
-  g.add(s1, s2);
+  // Clean 6-spoke wheel pattern
+  const spokeMat = mat(0x18181b, { roughness: 0.5 });
+  for (let i = 0; i < 3; i++) {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(radius * 0.96, 0.06, width + 0.03), spokeMat);
+    s.rotation.z = (i * Math.PI) / 3;
+    g.add(s);
+  }
+  return g;
+}
+
+function createBatteryPack() {
+  const g = new THREE.Group();
+  const holder = new THREE.Mesh(
+    createRoundedPlateGeo(1.08, 0.72, 0.32, 0.1, 0.015),
+    mat(0x1f2937, { roughness: 0.48 })
+  );
+  // Orange rocker power switch matching image.png!
+  const sw = new THREE.Mesh(
+    createRoundedPlateGeo(0.24, 0.28, 0.14, 0.04, 0.01),
+    mat(0xf97316, { roughness: 0.32, clearcoat: 0.2 })
+  );
+  sw.position.set(-0.32, 0.18, 0);
+  // Twin blue 18650 cells
+  const cellMat = mat(0x2563eb, { roughness: 0.3, clearcoat: 0.35 });
+  const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.85, 20), cellMat);
+  c1.rotation.z = Math.PI / 2; c1.position.set(0.08, 0.1, -0.16);
+  const c2 = c1.clone(); c2.position.z = 0.16;
+  g.add(holder, sw, c1, c2);
   return g;
 }
 
 function createOLED(label = 'AI') {
   const g = new THREE.Group();
-  const pcb = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.56, 0.05), mat(0x0f2a5c, { roughness: 0.4 }));
+  const pcb = new THREE.Mesh(createRoundedPlateGeo(0.72, 0.05, 0.56, 0.05, 0.008), mat(0x0f2a5c, { roughness: 0.35 }));
   g.add(pcb);
-  const screen = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.34, 0.02), mat(0x070a12, { roughness: 0.15, emissive: 0x0b1f3a, emissiveIntensity: 0.8 }));
+  const screen = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.34, 0.02), mat(0x070a12, { roughness: 0.12, emissive: 0x0b1f3a, emissiveIntensity: 0.8 }));
   screen.position.set(0, 0.04, 0.032);
   g.add(screen);
-  // Cyan readout bars
   const barMat = mat(0x38bdf8, { emissive: 0x38bdf8, emissiveIntensity: 1.4 });
   const bar1 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 0.01), barMat);
   bar1.position.set(-0.04, 0.11, 0.045);
@@ -199,190 +388,503 @@ function createOLED(label = 'AI') {
   return g;
 }
 
-/* ==================== 1. ROVER ARCHETYPE ==================== */
+/* ==================== 1. UNIFIED HIGH-QUALITY ROVER BUILDER ==================== */
 function buildRover(ctx) {
-  const chassis = new THREE.Group();
-  const lower = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.1, 1.9), mat(0x272a30, { roughness: 0.48, metalness: 0.22 }));
-  lower.position.y = 0.52;
-  const upper = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.09, 1.65), mat(0xdcdad2, { roughness: 0.32, metalness: 0.1, transparent: true, opacity: 0.9 }));
-  upper.position.y = 1.26;
-  chassis.add(lower, upper);
-  // 4 brass standoffs
-  const standoffGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.72, 12);
-  const standoffMat = mat(0xc89d3c, { roughness: 0.28, metalness: 0.85 });
-  for (const x of [-1.15, 1.15]) {
-    for (const z of [-0.66, 0.66]) {
-      const s = new THREE.Mesh(standoffGeo, standoffMat);
-      s.position.set(x, 0.89, z);
-      chassis.add(s);
-    }
-  }
-  registerPart(ctx, 'chassis', '4WD Acrylic Chassis', 'Dual-deck laser-cut frame with brass standoffs', chassis, [0, -0.35, 0], [0, 1.4, -0.95]);
+  const variant = ctx.config?.variant || 'single-pan';
+  const is2WD = variant !== 'single-pan';
 
-  // Wheels + yellow DC gear motors
+  // Smooth frosted/white acrylic chassis matching image.png
+  const chassis = new THREE.Group();
+  const lowerGeo = is2WD
+    ? createVChassisGeo(2.8, 2.1, 0.1, 0.42, 0.22)
+    : createRoundedPlateGeo(3.1, 1.95, 0.1, 0.24, 0.02);
+  const lower = new THREE.Mesh(
+    lowerGeo,
+    mat(0xf4f4f0, { roughness: 0.22, metalness: 0.05, clearcoat: 0.55, transparent: true, opacity: 0.94 })
+  );
+  lower.position.y = 0.52;
+  lower.rotation.y = is2WD ? -Math.PI / 2 : 0; // align nose toward +X
+  chassis.add(lower);
+
+  if (!is2WD) {
+    const upper = new THREE.Mesh(
+      createRoundedPlateGeo(2.85, 1.65, 0.09, 0.2, 0.02),
+      mat(0xfafaf7, { roughness: 0.18, clearcoat: 0.65, transparent: true, opacity: 0.88 })
+    );
+    upper.position.y = 1.24;
+    chassis.add(upper);
+    const standoffGeo = new THREE.CylinderGeometry(0.048, 0.048, 0.7, 16);
+    const standoffMat = mat(0xd4a438, { roughness: 0.24, metalness: 0.9 });
+    for (const x of [-1.1, 1.1]) {
+      for (const z of [-0.62, 0.62]) {
+        const s = new THREE.Mesh(standoffGeo, standoffMat);
+        s.position.set(x, 0.88, z);
+        chassis.add(s);
+      }
+    }
+  } else {
+    // 4 clean corner mounting bolts + front ball caster wheel
+    const boltMat = mat(0xd1d5db, { metalness: 0.85, roughness: 0.2 });
+    for (const [bx, bz] of [[-0.95, -0.78], [-0.95, 0.78], [0.75, -0.72], [0.75, 0.72]]) {
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.14, 14), boltMat);
+      bolt.position.set(bx, 0.54, bz);
+      chassis.add(bolt);
+    }
+    const casterMount = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.18, 16), mat(0x27272a));
+    casterMount.position.set(1.02, 0.36, 0);
+    const casterBall = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 20), mat(0xe2e8f0, { metalness: 0.92, roughness: 0.12 }));
+    casterBall.position.set(1.02, 0.18, 0);
+    chassis.add(casterMount, casterBall);
+  }
+
+  const deckY = is2WD ? 0.61 : 1.32;
+  registerPart(
+    ctx,
+    'chassis',
+    is2WD ? 'V-Shaped Acrylic Chassis + Caster' : '4WD Acrylic Chassis',
+    'Smooth beveled laser-cut acrylic deck with mounting bolts & standoffs',
+    chassis,
+    [0, -0.35, 0],
+    [0, deckY + 0.15, -0.95]
+  );
+
+  // BO Gear Motors + Wheels
   const wheelsGroup = new THREE.Group();
   const wheelMeshes = [];
-  for (const x of [-0.96, 0.96]) {
-    for (const z of [-1.12, 1.12]) {
+  const xCoords = is2WD ? [-0.35] : [-0.95, 0.95];
+  for (const x of xCoords) {
+    for (const z of [-1.18, 1.18]) {
       const w = createWheel(0.49, 0.28);
       w.position.set(x, 0.49, z);
       wheelsGroup.add(w);
       wheelMeshes.push(w);
-      const gearBox = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.26, 0.28), mat(0xfacc15, { roughness: 0.4 }));
+      const gearBox = new THREE.Mesh(
+        createRoundedPlateGeo(0.54, 0.28, 0.24, 0.04, 0.01),
+        mat(0xfacc15, { roughness: 0.35, clearcoat: 0.25 })
+      );
       gearBox.position.set(x, 0.49, z * 0.72);
       wheelsGroup.add(gearBox);
     }
   }
-  registerPart(ctx, 'wheels', 'BO Gear Motors & Wheels (×4)', '300 RPM geared motors with high-grip rubber treads', wheelsGroup, [0, -0.65, 0], [0.95, 0.9, 1.3]);
+  registerPart(ctx, 'wheels', 'BO Gear Motors & Wheels', 'Geared yellow DC motors with smooth-treaded rubber tires', wheelsGroup, [0, -0.65, 0], [-0.35, 0.95, 1.3]);
 
-  // Battery pack on lower deck
-  const battery = new THREE.Group();
-  const pack = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.34, 0.82), mat(0x1f2937, { roughness: 0.55 }));
-  pack.position.set(-0.65, 0.76, 0);
-  const cell1 = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 1.0, 16), mat(0x2563eb, { roughness: 0.35 }));
-  cell1.rotation.z = Math.PI / 2; cell1.position.set(-0.65, 0.79, -0.2);
-  const cell2 = cell1.clone(); cell2.position.z = 0.2;
-  battery.add(pack, cell1, cell2);
-  registerPart(ctx, 'battery', '2× 18650 Li-Ion Pack', '7.4V 2200mAh dedicated motor battery rail', battery, [-1.05, 0.15, 0], [-0.8, 1.05, 0.4]);
+  // Battery Pack with orange toggle switch
+  const battery = createBatteryPack();
+  battery.position.set(is2WD ? -0.92 : -0.65, is2WD ? 0.74 : 0.74, 0);
+  registerPart(ctx, 'battery', '2S Li-Ion Pack + Switch', '7.4V rechargeable pack with orange rocker switch', battery, [-1.15, 0.25, 0], [-0.92, 1.1, 0.4]);
 
   // L298N Motor Driver
   const driver = createL298N();
-  driver.position.set(-0.68, 1.35, 0);
-  registerPart(ctx, 'driver', 'L298N Dual H-Bridge', 'Independent PWM speed & direction driver for left/right wheels', driver, [-0.55, 0.95, -0.2], [-0.68, 1.9, 0]);
+  driver.position.set(is2WD ? -0.15 : -0.68, deckY, is2WD ? -0.52 : 0);
+  registerPart(ctx, 'driver', 'L298N Dual H-Bridge', 'Red dual-channel motor driver with heatsink & screw terminals', driver, [-0.55, 0.95, -0.35], [-0.15, deckY + 0.6, -0.52]);
 
-  // Arduino Uno R3
-  const controller = createArduinoUno();
-  controller.position.set(0.45, 1.35, 0);
-  registerPart(ctx, 'controller', 'Arduino Uno R3', 'Main ATmega328P microcontroller executing navigation loop', controller, [0.25, 1.25, 0], [0.45, 1.85, 0]);
+  // Controller Brain (UNO, ESP32-CAM, or micro:bit Extender)
+  let controller;
+  let ctrlName = 'Arduino Uno R3';
+  let ctrlDesc = 'ATmega328P microcontroller running autonomous logic';
+  if (variant === 'esp32cam') {
+    controller = createEsp32Cam();
+    controller.position.set(0.75, deckY + 0.02, 0);
+    ctrlName = 'AI-Thinker ESP32-CAM';
+    ctrlDesc = 'Wi-Fi hotspot + live 320×240 MJPEG video streaming brain';
+  } else if (variant === 'microbit-joy' || variant === 'microbit-gesture') {
+    controller = createMicrobitExtender();
+    controller.position.set(0.32, deckY + 0.04, 0.25);
+    ctrlName = 'micro:bit + Extender';
+    ctrlDesc = '5×5 LED radio receiver driving 4 L298N pins on Group 3';
+  } else {
+    controller = createArduinoUno();
+    controller.position.set(is2WD ? 0.35 : 0.45, deckY, is2WD ? 0.32 : 0);
+  }
+  registerPart(ctx, 'controller', ctrlName, ctrlDesc, controller, [0.3, 1.2, 0.2], [0.35, deckY + 0.65, 0.25]);
 
-  // SG90 Pan Servo
-  const servo = new THREE.Group();
-  const sBody = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.26), mat(0x1d4ed8, { roughness: 0.35 }));
-  sBody.position.set(1.28, 1.48, 0);
-  const horn = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.12, 16), mat(0xf4f4f5));
-  horn.position.set(1.28, 1.71, 0);
-  servo.add(sBody, horn);
-  registerPart(ctx, 'servo', 'SG90 Pan Servo', 'Rotates ultrasonic head across 15°–165° scan arc', servo, [0.95, 0.85, 0], [1.28, 1.9, 0.3]);
+  // Optional 470uF capacitor
+  if (variant === 'dual-v' || variant === 'esp32cam') {
+    const capGroup = new THREE.Group();
+    const capBody = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.28, 18), mat(0x1e293b, { roughness: 0.35, clearcoat: 0.2 }));
+    capBody.position.set(-0.48, deckY + 0.16, -0.15);
+    capGroup.add(capBody);
+    registerPart(ctx, 'cap', '470 µF Filter Capacitor', 'Smooths 5V/12V power dips when motors start', capGroup, [-0.55, 0.85, 0], [-0.48, deckY + 0.48, -0.15]);
+  }
 
-  // Ultrasonic head + translucent sonar cone
-  const sensor = new THREE.Group();
-  sensor.position.set(1.28, 1.92, 0);
-  const head = createUltrasonicHead();
-  sensor.add(head);
-  const sonarGeo = new THREE.ConeGeometry(0.88, 2.5, 24, 1, true);
-  sonarGeo.rotateZ(Math.PI / 2);
-  sonarGeo.translate(1.52, 0, 0);
-  const sonarCone = new THREE.Mesh(sonarGeo, new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
-  sensor.add(sonarCone);
-  registerPart(ctx, 'sensor', 'HC-SR04 Ultrasonic Sensor', 'Measures obstacle clearance (2–400 cm)', sensor, [1.25, 1.25, 0], [1.28, 2.45, 0]);
+  // Sensors / Cameras / Controllers per variant
+  const sonarCones = [];
+  let sensorNode = null;
+  let remoteHandle = null;
 
-  // Status LEDs front bumper
-  const leds = new THREE.Group();
-  const ledColors = [0x22c55e, 0xf59e0b, 0xef4444];
-  ledColors.forEach((hex, idx) => {
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), mat(hex, { emissive: hex, emissiveIntensity: 0.9 }));
-    bulb.position.set(1.42, 1.32, (idx - 1) * 0.25);
-    leds.add(bulb);
-  });
-  registerPart(ctx, 'leds', 'Status LEDs', 'Green = Clear, Amber = Scanning, Red = Avoiding', leds, [1.1, 0.5, 0], [1.45, 1.5, -0.5]);
+  if (variant === 'single-pan') {
+    const servo = new THREE.Group();
+    const sBody = new THREE.Mesh(createRoundedPlateGeo(0.36, 0.26, 0.36, 0.04, 0.01), mat(0x1d4ed8, { roughness: 0.32 }));
+    sBody.position.set(1.28, 1.48, 0);
+    servo.add(sBody);
+    registerPart(ctx, 'servo', 'SG90 Pan Servo', 'Rotates ultrasonic head across 15°–165° scan arc', servo, [0.95, 0.85, 0], [1.28, 1.9, 0.3]);
 
-  // Demo obstacle block in front for interactive avoidance feel
-  const obstacle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.32, 0.85, 20), mat(0xf97316, { roughness: 0.45 }));
-  obstacle.position.set(3.2, 0.425, 0.45);
+    sensorNode = new THREE.Group();
+    sensorNode.position.set(1.28, 1.92, 0);
+    sensorNode.add(createUltrasonicHead());
+    const coneGeo = new THREE.ConeGeometry(0.84, 2.4, 24, 1, true);
+    coneGeo.rotateZ(Math.PI / 2);
+    coneGeo.translate(1.45, 0, 0);
+    const cone = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
+    sensorNode.add(cone);
+    sonarCones.push(cone);
+    registerPart(ctx, 'sensor', 'HC-SR04 Ultrasonic Sensor', 'Measures obstacle clearance (2–400 cm)', sensorNode, [1.25, 1.25, 0], [1.28, 2.45, 0]);
+  } else if (variant === 'dual-v') {
+    const dualSensors = new THREE.Group();
+    for (const [zOff, yaw] of [[-0.5, 0.38], [0.5, -0.38]]) {
+      const h = createUltrasonicHead();
+      h.position.set(1.16, 0.68, zOff);
+      h.rotation.y = yaw;
+      const coneGeo = new THREE.ConeGeometry(0.62, 1.85, 20, 1, true);
+      coneGeo.rotateZ(Math.PI / 2);
+      coneGeo.translate(1.1, 0, 0);
+      const cone = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+      h.add(cone);
+      sonarCones.push(cone);
+      dualSensors.add(h);
+    }
+    registerPart(ctx, 'sensor', '2× Angled HC-SR04 Sensors', 'Mounted 22° outward on V-shaped nose for left/right detection', dualSensors, [1.25, 0.85, 0], [1.2, 1.15, 0]);
+  } else if (variant === 'huskylens') {
+    const triSensors = new THREE.Group();
+    for (const [xOff, zOff, yaw] of [[1.24, 0, 0], [1.05, -0.62, 0.62], [1.05, 0.62, -0.62]]) {
+      const h = createUltrasonicHead();
+      h.position.set(xOff, 0.68, zOff);
+      h.rotation.y = yaw;
+      const coneGeo = new THREE.ConeGeometry(0.55, 1.6, 18, 1, true);
+      coneGeo.rotateZ(Math.PI / 2);
+      coneGeo.translate(0.95, 0, 0);
+      const cone = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.15, side: THREE.DoubleSide, depthWrite: false }));
+      h.add(cone);
+      sonarCones.push(cone);
+      triSensors.add(h);
+    }
+    registerPart(ctx, 'sensor', '3× HC-SR04 Ultrasonic Shield', 'Front, left & right acoustic barrier (<25 cm dodge)', triSensors, [1.25, 0.8, 0], [1.25, 1.15, 0]);
+
+    const husky = createHuskyLens();
+    husky.position.set(1.05, 1.24, 0);
+    registerPart(ctx, 'huskylens', 'HuskyLens AI Vision Camera', 'Color-recognition AI camera steering away early over I2C', husky, [0.95, 1.35, 0], [1.05, 1.85, 0]);
+  } else if (variant === 'microbit-joy' || variant === 'microbit-gesture') {
+    // Floating wireless ACEBOTT handle or tilt micro:bit controller!
+    remoteHandle = new THREE.Group();
+    remoteHandle.position.set(-2.35, 1.35, 0.9);
+    const pad = new THREE.Mesh(createRoundedPlateGeo(1.05, 0.72, 0.16, 0.14, 0.02), mat(0x1e293b, { roughness: 0.4 }));
+    remoteHandle.add(pad);
+    if (variant === 'microbit-joy') {
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.25, 14), mat(0xe2e8f0, { metalness: 0.6 }));
+      stick.position.set(-0.22, 0.18, 0);
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 16), mat(0xd94826));
+      knob.position.set(-0.22, 0.3, 0);
+      remoteHandle.add(stick, knob);
+    }
+    const mbTop = createMicrobitExtender();
+    mbTop.scale.setScalar(0.55);
+    mbTop.position.set(0.18, 0.08, 0);
+    remoteHandle.add(mbTop);
+    registerPart(
+      ctx,
+      'handle',
+      variant === 'microbit-joy' ? 'ACEBOTT Joystick Handle' : 'Tilt micro:bit Controller',
+      'Sends wireless F/B/L/R/S commands 50×/sec over micro:bit Radio Group 3',
+      remoteHandle,
+      [-0.85, 0.85, 0.5],
+      [-2.35, 2.05, 0.9]
+    );
+  }
+
+  // Animated obstacle block
+  const obstacle = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.32, 0.82, 24), mat(0xf97316, { roughness: 0.38, clearcoat: 0.2 }));
+  obstacle.position.set(3.2, 0.41, 0.45);
   obstacle.castShadow = true;
   ctx.envGroup.add(obstacle);
 
-  // Accurate Jumper Wires
-  addWire(ctx, 'w-vcc-drv', [-0.65, 0.94, 0.32], [-0.92, 1.48, 0.16], '#dc2626', 0.38);
-  addWire(ctx, 'w-gnd-drv', [-0.75, 0.94, -0.3], [-0.92, 1.48, -0.16], '#1f2937', 0.32);
-  addWire(ctx, 'w-5v-ard', [-0.36, 1.48, 0.16], [0.22, 1.48, 0.44], '#ea580c', 0.36);
-  addWire(ctx, 'w-ena', [0.22, 1.48, -0.44], [-0.45, 1.48, -0.3], '#ca8a04', 0.44);
-  addWire(ctx, 'w-in1', [0.34, 1.48, -0.44], [-0.55, 1.48, -0.34], '#16a34a', 0.52);
-  addWire(ctx, 'w-in2', [0.46, 1.48, -0.44], [-0.66, 1.48, -0.34], '#0d9488', 0.58);
-  addWire(ctx, 'w-in3', [0.58, 1.48, -0.44], [-0.76, 1.48, -0.34], '#2563eb', 0.62);
-  addWire(ctx, 'w-in4', [0.68, 1.48, -0.44], [-0.84, 1.48, -0.34], '#4f46e5', 0.66);
-  addWire(ctx, 'w-enb', [0.78, 1.48, -0.44], [-0.42, 1.48, -0.18], '#d97706', 0.7);
-  addWire(ctx, 'w-trig', [0.85, 1.48, 0.44], [1.22, 1.88, 0.25], '#0891b2', 0.48);
-  addWire(ctx, 'w-echo', [0.95, 1.48, 0.44], [1.22, 1.88, -0.25], '#e11d48', 0.54);
-  addWire(ctx, 'w-servo', [0.72, 1.48, 0.2], [1.25, 1.56, 0.14], '#eab308', 0.34);
+  // Clean jumper wires connecting components
+  addWire(ctx, 'w-vcc-drv', [-0.75, deckY + 0.1, 0.18], [-0.25, deckY + 0.14, -0.42], '#dc2626', 0.34);
+  addWire(ctx, 'w-gnd-drv', [-0.75, deckY + 0.08, -0.18], [-0.25, deckY + 0.14, -0.62], '#1f2937', 0.28);
+  addWire(ctx, 'w-in1', [0.35, deckY + 0.14, 0.02], [-0.08, deckY + 0.14, -0.32], '#16a34a', 0.42);
+  addWire(ctx, 'w-in2', [0.42, deckY + 0.14, 0.02], [-0.18, deckY + 0.14, -0.32], '#2563eb', 0.48);
+  addWire(ctx, 'w-in3', [0.49, deckY + 0.14, 0.02], [-0.28, deckY + 0.14, -0.32], '#ca8a04', 0.52);
+  addWire(ctx, 'w-in4', [0.56, deckY + 0.14, 0.02], [-0.38, deckY + 0.14, -0.32], '#ea580c', 0.56);
+  if (variant === 'dual-v' || variant === 'huskylens' || variant === 'single-pan') {
+    addWire(ctx, 'w-trig', [0.55, deckY + 0.14, 0.44], [1.14, 0.72, -0.25], '#0891b2', 0.4);
+    addWire(ctx, 'w-echo', [0.65, deckY + 0.14, 0.44], [1.14, 0.72, 0.25], '#e11d48', 0.45);
+  }
+  if (variant === 'huskylens') {
+    addWire(ctx, 'w-sda', [0.45, deckY + 0.14, 0.44], [1.0, 1.15, -0.1], '#2563eb', 0.42);
+    addWire(ctx, 'w-scl', [0.52, deckY + 0.14, 0.44], [1.0, 1.15, 0.1], '#16a34a', 0.46);
+  }
 
   ctx.updateSim = (t, dt) => {
-    const sweep = Math.sin(t * 1.4) * 0.65;
-    sensor.rotation.y = sweep;
+    if (sensorNode) sensorNode.rotation.y = Math.sin(t * 1.4) * 0.65;
+    if (remoteHandle) {
+      remoteHandle.position.y = 1.35 + Math.sin(t * 2.2) * 0.06;
+      if (variant === 'microbit-gesture') {
+        remoteHandle.rotation.z = Math.sin(t * 1.3) * 0.25;
+      }
+    }
     obstacle.position.z = Math.sin(t * 0.55) * 1.05;
-    const dist = Math.round(Math.max(12, Math.min(180, 32 + Math.abs(obstacle.position.z) * 55 + Math.cos(t * 1.4) * 10)));
-    const avoiding = dist < 44;
+    const dist = Math.round(Math.max(12, Math.min(180, 24 + Math.abs(obstacle.position.z) * 55 + Math.cos(t * 1.4) * 10)));
+    const avoiding = dist < 35;
     wheelMeshes.forEach((w, idx) => {
-      const sign = avoiding ? (idx < 2 ? -1 : 1) : 1;
+      const sign = avoiding ? (idx % 2 === 0 ? -1 : 1) : 1;
       w.rotation.z -= dt * (avoiding ? 3.2 : 5.2) * sign;
     });
-    sonarCone.material.opacity = 0.14 + 0.08 * Math.sin(t * 6);
-    sonarCone.material.color.setHex(avoiding ? 0xef4444 : 0x06b6d4);
-    ctx.root.position.y = Math.sin(t * 6) * 0.008;
+    sonarCones.forEach((c) => {
+      c.material.opacity = 0.13 + 0.07 * Math.sin(t * 6);
+      c.material.color.setHex(avoiding ? 0xef4444 : 0x06b6d4);
+    });
+    ctx.root.position.y = Math.sin(t * 6) * 0.006;
     ctx.root.rotation.y = avoiding ? Math.sin(t * 2.2) * 0.22 : Math.sin(t * 0.55) * 0.06;
+    if (variant === 'esp32cam') {
+      return [
+        { label: 'Hotspot', value: 'SpyRover' },
+        { label: 'Stream', value: '320×240' },
+        { label: 'Port', value: '80 / 81' },
+        { label: 'Drive', value: avoiding ? 'TURN' : 'FORWARD' },
+      ];
+    }
+    if (variant === 'microbit-joy' || variant === 'microbit-gesture') {
+      return [
+        { label: 'Radio Grp', value: '3' },
+        { label: 'Rate', value: '50 Hz' },
+        { label: 'Cmd', value: avoiding ? 'L / R' : 'F' },
+        { label: 'Failsafe', value: '300 ms' },
+      ];
+    }
     return [
       { label: 'Sonar', value: `${dist} cm` },
-      { label: 'Head', value: `${Math.round(90 + (sweep * 180) / Math.PI)}°` },
-      { label: 'PWM L/R', value: avoiding ? '-155 / +155' : '175 / 175' },
-      { label: 'State', value: avoiding ? 'AVOIDING' : 'CRUISE' },
+      { label: 'Sensors', value: variant === 'huskylens' ? '3× + AI' : variant === 'dual-v' ? '2× Angled' : '1× Pan' },
+      { label: 'PWM', value: avoiding ? 'TURN' : '180 / 180' },
+      { label: 'State', value: avoiding ? 'DODGE' : 'CRUISE' },
     ];
   };
 }
 
-/* ==================== 2. 4-DOF ROBOTIC ARM ==================== */
+/* ==================== 2. ROBO SOCCER BOT (DUAL L298N + KICKER) ==================== */
+function buildSoccer(ctx) {
+  const chassis = new THREE.Mesh(
+    createRoundedPlateGeo(2.9, 2.0, 0.11, 0.24, 0.02),
+    mat(0xf4f4f0, { roughness: 0.22, clearcoat: 0.55, transparent: true, opacity: 0.94 })
+  );
+  chassis.position.y = 0.52;
+  registerPart(ctx, 'chassis', '2WD Soccer Chassis', 'Smooth beveled acrylic plate built for high-speed ball striking', chassis, [0, -0.35, 0], [0, 0.72, -1.0]);
+
+  const wheelsGroup = new THREE.Group();
+  const wheelMeshes = [];
+  for (const z of [-1.18, 1.18]) {
+    const w = createWheel(0.49, 0.28);
+    w.position.set(-0.35, 0.49, z);
+    wheelsGroup.add(w);
+    wheelMeshes.push(w);
+    const gear = new THREE.Mesh(createRoundedPlateGeo(0.54, 0.28, 0.24, 0.04, 0.01), mat(0xfacc15, { roughness: 0.35 }));
+    gear.position.set(-0.35, 0.49, z * 0.72);
+    wheelsGroup.add(gear);
+  }
+  registerPart(ctx, 'wheels', 'Drive Motors & Wheels', 'Left/Right gear motors driven by Navigation L298N', wheelsGroup, [0, -0.65, 0], [-0.35, 0.95, 1.3]);
+
+  const battery = createBatteryPack();
+  battery.position.set(-0.92, 0.74, 0);
+  registerPart(ctx, 'battery', '7.5V Li-Ion Battery', 'Feeds both L298N motor drivers simultaneously', battery, [-1.1, 0.25, 0], [-0.92, 1.1, 0.4]);
+
+  const drvNav = createL298N();
+  drvNav.position.set(-0.1, 0.62, -0.52);
+  const drvKick = createL298N();
+  drvKick.position.set(-0.1, 0.62, 0.52);
+  const driversGroup = new THREE.Group();
+  driversGroup.add(drvNav, drvKick);
+  registerPart(ctx, 'drivers', 'Dual L298N Drivers (×2)', 'Driver 1 controls wheels; Driver 2 fires the kicker motor', driversGroup, [-0.35, 0.95, 0], [-0.1, 1.2, -0.52]);
+
+  const controller = createMicrobitExtender();
+  controller.position.set(0.55, 0.64, 0);
+  registerPart(ctx, 'controller', 'micro:bit + Extender (Group 5)', 'Receives F/B/L/R + Red Button Kick (K) over Radio Group 5', controller, [0.35, 1.15, 0], [0.55, 1.35, 0]);
+
+  // Animated Front Striker Kicker Paddle
+  const kickerGroup = new THREE.Group();
+  kickerGroup.position.set(1.25, 0.44, 0);
+  const kickerArm = new THREE.Group();
+  const motorCan = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.48, 20), mat(0x94a3b8, { metalness: 0.85, roughness: 0.22 }));
+  motorCan.rotation.x = Math.PI / 2;
+  const blade = new THREE.Mesh(createRoundedPlateGeo(0.28, 0.92, 0.28, 0.06, 0.015), mat(0xd94826, { roughness: 0.35, clearcoat: 0.3 }));
+  blade.position.set(0.26, -0.1, 0);
+  kickerArm.add(blade);
+  kickerGroup.add(motorCan, kickerArm);
+  registerPart(ctx, 'kicker', 'Striker Kicker Motor + Paddle', 'Strikes forward 150 ms & retracts 150 ms on Red Button', kickerGroup, [1.2, 0.3, 0], [1.45, 0.85, 0]);
+
+  // Soccer ball in front
+  const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28, 2), mat(0xffffff, { roughness: 0.32, clearcoat: 0.4 }));
+  ball.position.set(2.05, 0.28, 0);
+  ball.castShadow = true;
+  ctx.envGroup.add(ball);
+
+  addWire(ctx, 'soc-1', [-0.75, 0.72, -0.15], [-0.2, 0.75, -0.5], '#dc2626', 0.3);
+  addWire(ctx, 'soc-2', [-0.75, 0.72, 0.15], [-0.2, 0.75, 0.5], '#dc2626', 0.3);
+  addWire(ctx, 'soc-3', [0.5, 0.75, -0.15], [0.05, 0.75, -0.45], '#2563eb', 0.38);
+  addWire(ctx, 'soc-4', [0.5, 0.75, 0.15], [0.05, 0.75, 0.45], '#16a34a', 0.38);
+  addWire(ctx, 'soc-5', [-0.05, 0.75, 0.6], [1.2, 0.48, 0.15], '#ea580c', 0.4);
+
+  ctx.updateSim = (t, dt) => {
+    const cycle = t % 2.4;
+    const kicking = cycle > 1.3 && cycle < 1.65;
+    kickerArm.position.x = kicking ? 0.36 * Math.sin(((cycle - 1.3) / 0.35) * Math.PI) : 0;
+    ball.position.x = kicking ? 2.05 + kickerArm.position.x * 2.1 : 2.05 + Math.max(0, Math.sin((cycle - 1.4) * 2)) * 0.45;
+    wheelMeshes.forEach((w) => { w.rotation.z -= dt * 4.5; });
+    return [
+      { label: 'Radio Grp', value: '5' },
+      { label: 'Drivers', value: '2× L298N' },
+      { label: 'Kicker', value: kicking ? 'STRIKE!' : 'READY' },
+      { label: 'Lockout', value: '800 ms' },
+    ];
+  };
+}
+
+/* ==================== 3. AUTOMATIC WASTE SEGREGATION BIN ==================== */
+function buildSorter(ctx) {
+  // Rotating 3-compartment circular base (Metal / Wet / Dry)
+  const baseGroup = new THREE.Group();
+  const platter = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.54, 0.14, 48), mat(0x272a30, { roughness: 0.4, metalness: 0.25 }));
+  platter.position.y = 0.22;
+  baseGroup.add(platter);
+
+  const binSpecs = [
+    { ang: 0, color: 0xeab308, name: 'Dry' },
+    { ang: (2 * Math.PI) / 3, color: 0x3b82f6, name: 'Metal' },
+    { ang: (-2 * Math.PI) / 3, color: 0x16a34a, name: 'Wet' },
+  ];
+  const turntable = new THREE.Group();
+  turntable.position.y = 0.3;
+  binSpecs.forEach((b) => {
+    const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.46, 0.72, 24), mat(b.color, { roughness: 0.38, clearcoat: 0.25, transparent: true, opacity: 0.88 }));
+    bin.position.set(Math.cos(b.ang) * 0.82, 0.36, Math.sin(b.ang) * 0.82);
+    turntable.add(bin);
+  });
+  baseGroup.add(turntable);
+  registerPart(ctx, 'base', '3-Bin Circular Base (Dry/Metal/Wet)', '28BYJ-48 stepper rotates matching compartment ±120° under trapdoor', baseGroup, [0, -0.45, 0], [0, 0.9, 1.3]);
+
+  // Stepper + ULN2003 driver
+  const stepperGroup = new THREE.Group();
+  const stepperCan = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.2, 24), mat(0xd4d8df, { metalness: 0.85, roughness: 0.25 }));
+  stepperCan.position.set(0, 0.12, 0);
+  const uln = new THREE.Mesh(createRoundedPlateGeo(0.55, 0.48, 0.06, 0.05, 0.01), mat(0x1d4ed8, { roughness: 0.35 }));
+  uln.position.set(-1.75, 0.12, 0.55);
+  stepperGroup.add(stepperCan, uln);
+  registerPart(ctx, 'stepper', '28BYJ-48 Stepper + ULN2003', 'Rotates base 682 steps (±120°) per sorting cycle', stepperGroup, [-0.85, 0.3, 0.4], [-1.75, 0.48, 0.55]);
+
+  // Support pillars + elevated trapdoor chute
+  const trapGroup = new THREE.Group();
+  const pillarGeo = new THREE.CylinderGeometry(0.07, 0.07, 1.55, 16);
+  const pillarMat = mat(0xd4d4d8, { metalness: 0.7, roughness: 0.25 });
+  for (const [px, pz] of [[-1.15, -0.95], [-1.15, 0.95]]) {
+    const p = new THREE.Mesh(pillarGeo, pillarMat);
+    p.position.set(px, 0.85, pz);
+    trapGroup.add(p);
+  }
+  const chuteFrame = new THREE.Mesh(createRoundedPlateGeo(1.35, 1.15, 0.1, 0.14, 0.015), mat(0xf4f4f0, { roughness: 0.25, clearcoat: 0.4 }));
+  chuteFrame.position.set(-0.25, 1.62, 0);
+  // Tilting trapdoor flap + servo
+  const trapDoor = new THREE.Group();
+  trapDoor.position.set(0.38, 1.6, 0);
+  const flap = new THREE.Mesh(createRoundedPlateGeo(0.75, 0.72, 0.06, 0.06, 0.01), mat(0xd94826, { roughness: 0.35 }));
+  flap.position.set(0.38, 0, 0);
+  trapDoor.add(flap);
+  const trapServo = new THREE.Mesh(createRoundedPlateGeo(0.3, 0.22, 0.28, 0.03, 0.01), mat(0x1d4ed8));
+  trapServo.position.set(0.36, 1.68, 0.45);
+  trapGroup.add(chuteFrame, trapDoor, trapServo);
+  registerPart(ctx, 'trapdoor', 'Trapdoor Servo + Chute', 'Opens 90° → 0° for 3 seconds once the right bin aligns below', trapGroup, [0, 0.95, 0], [0.55, 2.05, 0]);
+
+  // Sensors (IR, Metal proximity, Moisture probe) + Buzzer
+  const sensorsGroup = new THREE.Group();
+  const irMod = new THREE.Mesh(createRoundedPlateGeo(0.24, 0.18, 0.12, 0.03, 0.008), mat(0x1d4ed8));
+  irMod.position.set(0.45, 1.72, -0.35);
+  const metalSens = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.26, 16), mat(0xf97316, { roughness: 0.35 }));
+  metalSens.position.set(-0.45, 1.74, 0);
+  const moistProbe = new THREE.Mesh(createRoundedPlateGeo(0.42, 0.14, 0.04, 0.02, 0.005), mat(0x16a34a));
+  moistProbe.position.set(0.75, 1.66, 0);
+  sensorsGroup.add(irMod, metalSens, moistProbe);
+  registerPart(ctx, 'sensors', 'IR + Metal + Moisture Sensors', 'Pre-scans metal at entrance, confirms item on trapdoor, checks moisture', sensorsGroup, [0, 1.25, 0], [-0.45, 2.15, 0]);
+
+  // Arduino UNO controller
+  const controller = createArduinoUno();
+  controller.position.set(-1.65, 0.16, -0.55);
+  registerPart(ctx, 'controller', 'Arduino UNO Controller', 'Runs metalMemory + 4s moisture scan + stepper/servo state machine', controller, [-1.0, 0.55, -0.4], [-1.65, 0.65, -0.55]);
+
+  // Falling test item cube
+  const wasteItem = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), mat(0x3b82f6, { roughness: 0.3 }));
+  ctx.envGroup.add(wasteItem);
+
+  addWire(ctx, 'sr-1', [-1.4, 0.24, -0.35], [-1.65, 0.18, 0.45], '#2563eb', 0.32);
+  addWire(ctx, 'sr-2', [-1.2, 0.24, -0.25], [0.35, 1.68, 0.45], '#ea580c', 0.55);
+  addWire(ctx, 'sr-3', [-1.1, 0.24, -0.2], [-0.45, 1.72, 0], '#16a34a', 0.5);
+
+  ctx.updateSim = (t) => {
+    const stage = t % 6;
+    const isMetal = Math.floor(t / 6) % 3 === 1;
+    const isWet = Math.floor(t / 6) % 3 === 2;
+    const targetRot = isMetal ? -(2 * Math.PI) / 3 : isWet ? (2 * Math.PI) / 3 : 0;
+    turntable.rotation.y += (targetRot - turntable.rotation.y) * 0.08;
+    const openTrap = stage > 2.4 && stage < 4.4;
+    trapDoor.rotation.z = openTrap ? -0.95 : 0;
+    wasteItem.material.color.setHex(isMetal ? 0x3b82f6 : isWet ? 0x16a34a : 0xeab308);
+    wasteItem.position.set(0.76, openTrap ? Math.max(0.55, 1.72 - (stage - 2.4) * 1.4) : 1.75, 0);
+    return [
+      { label: 'Detected', value: isMetal ? 'METAL' : isWet ? 'WET' : 'DRY' },
+      { label: 'Base Angle', value: isMetal ? '+120°' : isWet ? '-120°' : '0°' },
+      { label: 'Trapdoor', value: openTrap ? 'OPEN (3s)' : 'CLOSED' },
+      { label: 'Moisture', value: isWet ? '380 (<500)' : '820' },
+    ];
+  };
+}
+
+/* ==================== 4. 4-DOF ROBOTIC ARM (SMOOTH CAD) ==================== */
 function buildArm(ctx) {
   const baseGroup = new THREE.Group();
-  const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 0.22, 32), mat(0x272a30, { roughness: 0.45, metalness: 0.2 }));
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 0.22, 36), mat(0x272a30, { roughness: 0.35, metalness: 0.25, clearcoat: 0.3 }));
   plate.position.y = 0.11;
   baseGroup.add(plate);
-  registerPart(ctx, 'base', 'Turntable Base Plate', 'Weighted aluminum/acrylic foundation with lazy-susan bearing', baseGroup, [0, -0.35, 0], [0, 0.5, 1.1]);
+  registerPart(ctx, 'base', 'Turntable Base Plate', 'Weighted foundation with smooth bearing', baseGroup, [0, -0.35, 0], [0, 0.5, 1.1]);
 
   const controller = createArduinoUno();
   controller.position.set(-1.55, 0.08, 0.45);
   registerPart(ctx, 'controller', 'Arduino Uno R3', '4-channel PWM servo trajectory controller', controller, [-0.95, 0.5, 0.3], [-1.55, 0.55, 0.45]);
 
   const joystick = new THREE.Group();
-  const jBox = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.28, 0.6), mat(0x1f2937, { roughness: 0.5 }));
+  const jBox = new THREE.Mesh(createRoundedPlateGeo(0.9, 0.6, 0.26, 0.1, 0.02), mat(0x1f2937, { roughness: 0.4 }));
   jBox.position.set(1.55, 0.14, 0.55);
-  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.36, 12), mat(0xd4d4d8, { metalness: 0.7 }));
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.36, 14), mat(0xd4d4d8, { metalness: 0.8 }));
   stick.position.set(1.35, 0.42, 0.55);
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), mat(0xd94826, { roughness: 0.4 }));
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 18), mat(0xd94826, { roughness: 0.35, clearcoat: 0.3 }));
   cap.position.set(1.35, 0.6, 0.55);
   joystick.add(jBox, stick, cap);
   registerPart(ctx, 'joystick', 'Dual-Axis Joystick Box', 'Manual teach-mode control for students', joystick, [0.9, 0.35, 0.4], [1.55, 0.7, 0.55]);
 
-  const power = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.35, 0.45), mat(0x3f3f46, { roughness: 0.45 }));
+  const power = new THREE.Mesh(createRoundedPlateGeo(0.6, 0.45, 0.34, 0.06, 0.015), mat(0x3f3f46, { roughness: 0.4 }));
   power.position.set(-1.35, 0.18, -0.85);
   registerPart(ctx, 'power', '5V 3A Regulated Supply', 'External rail prevents brown-outs under servo load', power, [-0.8, 0.65, -0.6], [-1.35, 0.6, -0.85]);
 
-  // Articulated arm hierarchy
   const servosGroup = new THREE.Group();
   servosGroup.position.set(0, 0.22, 0);
-
   const waist = new THREE.Group();
-  const wCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 0.45, 24), mat(0xd94826, { roughness: 0.38 }));
+  const wCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 0.45, 28), mat(0xd94826, { roughness: 0.32, clearcoat: 0.3 }));
   wCyl.position.y = 0.22;
   waist.add(wCyl);
 
   const shoulder = new THREE.Group();
   shoulder.position.set(0, 0.52, 0);
-  const shServo = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.5), mat(0x1d4ed8, { roughness: 0.35 }));
-  const link1 = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.85, 0.32), mat(0xf4f4f0, { roughness: 0.35 }));
+  const shServo = new THREE.Mesh(createRoundedPlateGeo(0.45, 0.5, 0.45, 0.06, 0.01), mat(0x1d4ed8, { roughness: 0.32 }));
+  const link1 = new THREE.Mesh(createRoundedPlateGeo(0.28, 0.32, 1.85, 0.08, 0.015), mat(0xf4f4f0, { roughness: 0.25, clearcoat: 0.45 }));
   link1.position.set(0, 0.92, 0);
   shoulder.add(shServo, link1);
 
   const elbow = new THREE.Group();
   elbow.position.set(0, 1.82, 0);
-  const elServo = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.42, 18), mat(0x1d4ed8, { roughness: 0.35 }));
+  const elServo = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.42, 20), mat(0x1d4ed8, { roughness: 0.32 }));
   elServo.rotation.x = Math.PI / 2;
-  const link2 = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.22, 0.28), mat(0xf4f4f0, { roughness: 0.35 }));
+  const link2 = new THREE.Mesh(createRoundedPlateGeo(1.55, 0.28, 0.22, 0.08, 0.015), mat(0xf4f4f0, { roughness: 0.25, clearcoat: 0.45 }));
   link2.position.set(0.75, 0, 0);
   elbow.add(elServo, link2);
 
   const grip = new THREE.Group();
   grip.position.set(1.55, 0, 0);
-  const wrist = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.32), mat(0x18181b));
-  const jawL = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.08, 0.08), mat(0xd94826));
+  const wrist = new THREE.Mesh(createRoundedPlateGeo(0.28, 0.32, 0.28, 0.04, 0.01), mat(0x18181b));
+  const jawL = new THREE.Mesh(createRoundedPlateGeo(0.48, 0.08, 0.08, 0.02, 0.005), mat(0xd94826));
   const jawR = jawL.clone();
   jawL.position.set(0.32, 0.14, 0);
   jawR.position.set(0.32, -0.14, 0);
@@ -394,7 +896,7 @@ function buildArm(ctx) {
   servosGroup.add(waist);
   registerPart(ctx, 'servos', '4-DOF Servo Links & Gripper', 'Waist, shoulder, elbow & parallel claw joints', servosGroup, [0, 0.95, 0], [0.4, 2.3, 0]);
 
-  const targetBlock = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), mat(0x0f766e, { roughness: 0.4 }));
+  const targetBlock = new THREE.Mesh(createRoundedPlateGeo(0.34, 0.34, 0.34, 0.05, 0.015), mat(0x0f766e, { roughness: 0.35, clearcoat: 0.25 }));
   targetBlock.position.set(1.65, 0.17, -0.45);
   ctx.envGroup.add(targetBlock);
 
@@ -425,30 +927,29 @@ function buildArm(ctx) {
   };
 }
 
-/* ==================== 3. SOLAR TRACKER / WEATHER ==================== */
+/* ==================== 5. SOLAR TRACKER / WEATHER ==================== */
 function buildSolar(ctx) {
-  const base = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 1.8), mat(0x272a30, { roughness: 0.48 }));
+  const base = new THREE.Mesh(createRoundedPlateGeo(2.4, 1.8, 0.16, 0.18, 0.02), mat(0xf4f4f0, { roughness: 0.25, clearcoat: 0.5 }));
   base.position.y = 0.08;
-  registerPart(ctx, 'base', 'Weighted Lab Base', 'Stable acrylic foundation housing controller & wiring', base, [0, -0.35, 0], [0, 0.3, 0.95]);
+  registerPart(ctx, 'base', 'Weighted Lab Base', 'Smooth acrylic foundation housing controller & wiring', base, [0, -0.35, 0], [0, 0.3, 0.95]);
 
   const mast = new THREE.Group();
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 1.65, 18), mat(0x64748b, { metalness: 0.65, roughness: 0.3 }));
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 1.65, 22), mat(0x64748b, { metalness: 0.72, roughness: 0.24 }));
   post.position.y = 0.9;
-  const azServo = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.35, 0.45), mat(0x1d4ed8, { roughness: 0.35 }));
+  const azServo = new THREE.Mesh(createRoundedPlateGeo(0.45, 0.45, 0.35, 0.06, 0.01), mat(0x1d4ed8, { roughness: 0.32 }));
   azServo.position.y = 1.78;
   mast.add(post, azServo);
   registerPart(ctx, 'gimbal', 'Dual-Axis Servo Gimbal', 'Azimuth + elevation servos aiming at peak sunlight', mast, [0, 0.35, 0], [0.4, 1.85, 0]);
 
   const panelPivot = new THREE.Group();
   panelPivot.position.set(0, 2.02, 0);
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.09, 1.55), mat(0xd4d4d8, { metalness: 0.78, roughness: 0.25 }));
-  const cells = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.04, 1.38), mat(0x0f2d6b, { roughness: 0.2, metalness: 0.5 }));
+  const frame = new THREE.Mesh(createRoundedPlateGeo(2.35, 1.55, 0.09, 0.1, 0.012), mat(0xd4d4d8, { metalness: 0.85, roughness: 0.2 }));
+  const cells = new THREE.Mesh(createRoundedPlateGeo(2.18, 1.38, 0.04, 0.06, 0.005), mat(0x0f2d6b, { roughness: 0.15, metalness: 0.55, clearcoat: 0.8 }));
   cells.position.y = 0.055;
   panelPivot.add(frame, cells);
-  // Subtle grid lines
-  const gridMat = mat(0xe2e8f0, { metalness: 0.6, roughness: 0.2 });
+  const gridMat = mat(0xe2e8f0, { metalness: 0.7, roughness: 0.2 });
   for (let i = -3; i <= 3; i++) {
-    const line = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.01, 1.36), gridMat);
+    const line = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.01, 1.34), gridMat);
     line.position.set(i * 0.3, 0.08, 0);
     panelPivot.add(line);
   }
@@ -471,8 +972,7 @@ function buildSolar(ctx) {
   oled.rotation.x = -0.35;
   registerPart(ctx, 'display', 'I2C OLED Readout', 'Shows live voltage, angle & energy gain', oled, [0.85, 0.6, 0.6], [0.65, 0.9, 0.65]);
 
-  // Moving virtual Sun orb
-  const sun = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 24), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+  const sun = new THREE.Mesh(new THREE.SphereGeometry(0.28, 28, 28), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
   ctx.envGroup.add(sun);
 
   addWire(ctx, 'sol-1', [0, 1.9, 0], [-0.45, 0.28, 0.78], '#ca8a04', 0.45);
@@ -488,7 +988,7 @@ function buildSolar(ctx) {
     panelPivot.rotation.z = -sunX * 0.1;
     const volts = (5.2 + Math.cos(az * 0.5) * 0.7).toFixed(2);
     return [
-      { label: 'Azimuth', value: `${Math.round(90 + (az * 45))}°` },
+      { label: 'Azimuth', value: `${Math.round(90 + az * 45)}°` },
       { label: 'Tilt', value: `${Math.round(28 + Math.abs(az) * 14)}°` },
       { label: 'Vout', value: `${volts} V` },
       { label: 'Gain', value: '+32%' },
@@ -496,31 +996,31 @@ function buildSolar(ctx) {
   };
 }
 
-/* ==================== 4. AI VISION CAMERA STATION ==================== */
+/* ==================== 6. AI VISION CAMERA STATION ==================== */
 function buildCamera(ctx) {
-  const base = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.22, 1.6), mat(0x272a30, { roughness: 0.45 }));
+  const base = new THREE.Mesh(createRoundedPlateGeo(1.9, 1.6, 0.22, 0.18, 0.02), mat(0xf4f4f0, { roughness: 0.24, clearcoat: 0.45 }));
   base.position.y = 0.11;
-  registerPart(ctx, 'base', 'Weighted Stand Base', 'Acrylic pedestal anchoring vision turret & USB power', base, [0, -0.35, 0], [0, 0.4, 0.9]);
+  registerPart(ctx, 'base', 'Weighted Stand Base', 'Smooth pedestal anchoring vision turret & USB power', base, [0, -0.35, 0], [0, 0.4, 0.9]);
 
   const gimbal = new THREE.Group();
-  const gPost = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.95, 0.42), mat(0x1d4ed8, { roughness: 0.35 }));
+  const gPost = new THREE.Mesh(createRoundedPlateGeo(0.42, 0.42, 0.95, 0.06, 0.015), mat(0x1d4ed8, { roughness: 0.32 }));
   gPost.position.y = 0.68;
   gimbal.add(gPost);
   registerPart(ctx, 'gimbal', '2-Axis Pan-Tilt Gimbal', 'Keeps detected AI targets centered in frame', gimbal, [0, 0.35, 0], [0.45, 0.9, 0]);
 
   const head = new THREE.Group();
   head.position.set(0, 1.45, 0);
-  const pcb = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.92, 0.26), mat(0x0f766e, { roughness: 0.35 }));
-  const lensBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.38, 28), mat(0x18181b, { metalness: 0.5, roughness: 0.3 }));
+  const pcb = new THREE.Mesh(createRoundedPlateGeo(1.25, 0.26, 0.92, 0.1, 0.015), mat(0x0f766e, { roughness: 0.3, clearcoat: 0.35 }));
+  const lensBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.38, 32), mat(0x18181b, { metalness: 0.6, roughness: 0.25 }));
   lensBarrel.rotation.x = Math.PI / 2;
   lensBarrel.position.set(0, 0.05, 0.28);
-  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.06, 24), mat(0x1d5fd6, { metalness: 0.9, roughness: 0.08, emissive: 0x1d5fd6, emissiveIntensity: 0.35 }));
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.06, 28), mat(0x1d5fd6, { metalness: 0.9, roughness: 0.05, emissive: 0x1d5fd6, emissiveIntensity: 0.4 }));
   glass.rotation.x = Math.PI / 2;
   glass.position.set(0, 0.05, 0.47);
   head.add(pcb, lensBarrel, glass);
   registerPart(ctx, 'sbc', 'ESP32-CAM / Raspberry Pi', 'Runs quantized MobileNet / OpenCV object inference', head, [0, 1.05, 0], [0, 2.25, 0]);
 
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.045, 14, 32), mat(0x38bdf8, { emissive: 0x38bdf8, emissiveIntensity: 1.2 }));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.045, 16, 36), mat(0x38bdf8, { emissive: 0x38bdf8, emissiveIntensity: 1.2 }));
   ring.position.set(0, 0.05, 0.28);
   head.add(ring);
   registerPart(ctx, 'ring', 'WS2812 RGB Ring Light', 'Uniform illumination boosts classification accuracy', new THREE.Group(), [0, 1.2, 0.7], [0.6, 1.9, 0.4]);
@@ -530,8 +1030,7 @@ function buildCamera(ctx) {
   oled.rotation.x = -0.3;
   registerPart(ctx, 'oled', '0.96" I2C OLED Screen', 'Displays predicted class label, confidence % & FPS', oled, [0.5, 0.4, 0.85], [0, 0.85, 0.7]);
 
-  // Target object being tracked
-  const target = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), mat(0xd94826, { roughness: 0.38 }));
+  const target = new THREE.Mesh(createRoundedPlateGeo(0.55, 0.55, 0.55, 0.08, 0.02), mat(0xd94826, { roughness: 0.35, clearcoat: 0.3 }));
   target.position.set(1.2, 1.35, 2.6);
   ctx.envGroup.add(target);
 
@@ -556,35 +1055,36 @@ function buildCamera(ctx) {
   };
 }
 
-/* ==================== 5. SMART PLANT WATERING ==================== */
+/* ==================== 7. SMART PLANT WATERING ==================== */
 function buildPlant(ctx) {
   const potGroup = new THREE.Group();
-  const pot = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.9, 1.45), mat(0x9a5b3c, { roughness: 0.78 }));
-  pot.position.set(-0.75, 0.45, 0);
-  const soil = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.14, 1.26), mat(0x452b1a, { roughness: 0.95 }));
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.65, 0.92, 28), mat(0xb56543, { roughness: 0.68 }));
+  pot.position.set(-0.75, 0.46, 0);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.06, 12, 32), mat(0xb56543, { roughness: 0.68 }));
+  rim.rotation.x = Math.PI / 2; rim.position.set(-0.75, 0.9, 0);
+  const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.1, 24), mat(0x452b1a, { roughness: 0.95 }));
   soil.position.set(-0.75, 0.86, 0);
-  // Stylized plant stem + crisp leaves
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.15, 10), mat(0x16a34a, { roughness: 0.55 }));
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.15, 12), mat(0x16a34a, { roughness: 0.5 }));
   stem.position.set(-0.75, 1.45, 0);
-  const leafGeo = new THREE.SphereGeometry(0.34, 14, 10);
+  const leafGeo = new THREE.SphereGeometry(0.34, 16, 12);
   leafGeo.scale(1.4, 0.25, 0.75);
-  const leafMat = mat(0x15803d, { roughness: 0.5 });
+  const leafMat = mat(0x15803d, { roughness: 0.42, clearcoat: 0.15 });
   const l1 = new THREE.Mesh(leafGeo, leafMat); l1.position.set(-0.4, 1.65, 0.12); l1.rotation.z = 0.4;
   const l2 = new THREE.Mesh(leafGeo, leafMat); l2.position.set(-1.1, 1.75, -0.08); l2.rotation.z = -0.35;
   const l3 = new THREE.Mesh(leafGeo, leafMat); l3.position.set(-0.72, 2.02, 0.2); l3.rotation.x = 0.3;
-  potGroup.add(pot, soil, stem, l1, l2, l3);
+  potGroup.add(pot, rim, soil, stem, l1, l2, l3);
   registerPart(ctx, 'pot', 'Planter Bed & Plant', 'Soil container receiving automated micro-irrigation', potGroup, [-0.6, 0, 0], [-0.75, 2.35, 0]);
 
-  const moisture = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.78, 0.05), mat(0x18181b, { roughness: 0.45 }));
+  const moisture = new THREE.Mesh(createRoundedPlateGeo(0.16, 0.05, 0.78, 0.03, 0.005), mat(0x18181b, { roughness: 0.4 }));
   moisture.position.set(-0.22, 1.08, 0.38);
   registerPart(ctx, 'moisture', 'Capacitive Soil Probe', 'Corrosion-proof analog moisture sensor', moisture, [0, 0.9, 0.45], [-0.22, 1.65, 0.38]);
 
   const tankGroup = new THREE.Group();
-  const tank = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.15, 1.15), mat(0xe2f1fb, { transparent: true, opacity: 0.38, roughness: 0.15 }));
+  const tank = new THREE.Mesh(createRoundedPlateGeo(1.1, 1.15, 1.15, 0.12, 0.015), mat(0xe2f1fb, { transparent: true, opacity: 0.36, roughness: 0.1, clearcoat: 0.8 }));
   tank.position.set(1.25, 0.575, 0);
-  const water = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.72, 1.03), mat(0x0ea5e9, { transparent: true, opacity: 0.72, roughness: 0.15 }));
+  const water = new THREE.Mesh(createRoundedPlateGeo(0.96, 1.0, 0.72, 0.08, 0.01), mat(0x0ea5e9, { transparent: true, opacity: 0.74, roughness: 0.12 }));
   water.position.set(1.25, 0.38, 0);
-  const pump = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.28, 16), mat(0xf4f4f5, { roughness: 0.35 }));
+  const pump = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.28, 20), mat(0xf4f4f5, { roughness: 0.32 }));
   pump.position.set(1.25, 0.18, 0);
   tankGroup.add(tank, water, pump);
   registerPart(ctx, 'pump', 'Water Tank & 5V Submersible Pump', 'Delivers timed irrigation pulse via silicone hose', tankGroup, [0.9, 0, 0], [1.25, 1.35, 0]);
@@ -593,24 +1093,23 @@ function buildPlant(ctx) {
   controller.position.set(0.2, 0.18, 1.3);
   registerPart(ctx, 'controller', 'Arduino Uno / ESP32', 'Monitors moisture hysteresis & schedules watering', controller, [0, 0.55, 0.9], [0.2, 0.55, 1.3]);
 
-  const relay = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.25, 0.45), mat(0x2563eb, { roughness: 0.35 }));
+  const relay = new THREE.Mesh(createRoundedPlateGeo(0.55, 0.45, 0.25, 0.05, 0.01), mat(0x2563eb, { roughness: 0.32 }));
   relay.position.set(1.18, 0.18, 1.2);
   registerPart(ctx, 'relay', '5V Relay Module', 'Isolates high-current motor pump from microcontroller', relay, [0.65, 0.55, 0.85], [1.18, 0.55, 1.2]);
 
-  const dht = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.45, 0.2), mat(0xffffff, { roughness: 0.4 }));
+  const dht = new THREE.Mesh(createRoundedPlateGeo(0.32, 0.2, 0.45, 0.04, 0.008), mat(0xffffff, { roughness: 0.35 }));
   dht.position.set(-1.35, 1.25, 0.52);
   registerPart(ctx, 'dht', 'DHT22 Temp/Humidity', 'Measures ambient greenhouse microclimate', dht, [-0.8, 0.7, 0.6], [-1.35, 1.68, 0.52]);
 
-  // Silicone water tube curve
   const hoseCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(1.25, 0.35, 0),
     new THREE.Vector3(1.15, 1.65, 0),
     new THREE.Vector3(0.2, 1.85, 0),
     new THREE.Vector3(-0.35, 1.35, 0),
   ]);
-  const hose = new THREE.Mesh(new THREE.TubeGeometry(hoseCurve, 30, 0.055, 10, false), mat(0x38bdf8, { transparent: true, opacity: 0.62, roughness: 0.2 }));
+  const hose = new THREE.Mesh(new THREE.TubeGeometry(hoseCurve, 32, 0.055, 12, false), mat(0x38bdf8, { transparent: true, opacity: 0.62, roughness: 0.18 }));
   ctx.envGroup.add(hose);
-  const droplet = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), mat(0x0284c7, { emissive: 0x38bdf8, emissiveIntensity: 0.7 }));
+  const droplet = new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 14), mat(0x0284c7, { emissive: 0x38bdf8, emissiveIntensity: 0.7 }));
   ctx.envGroup.add(droplet);
 
   addWire(ctx, 'pl-1', [-0.22, 1.4, 0.38], [0.25, 0.26, 1.05], '#16a34a', 0.45);
@@ -631,53 +1130,49 @@ function buildPlant(ctx) {
   };
 }
 
-/* ==================== 6. QUADCOPTER DRONE ==================== */
+/* ==================== 8. QUADCOPTER DRONE ==================== */
 function buildDrone(ctx) {
   const frame = new THREE.Group();
   frame.position.y = 1.6;
-  const hub = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.22, 0.95), mat(0x1f2937, { roughness: 0.4, metalness: 0.35 }));
+  const hub = new THREE.Mesh(createRoundedPlateGeo(0.95, 0.95, 0.22, 0.16, 0.02), mat(0x1f2937, { roughness: 0.35, metalness: 0.38, clearcoat: 0.3 }));
   frame.add(hub);
   const armAngles = [Math.PI / 4, -Math.PI / 4, (3 * Math.PI) / 4, -(3 * Math.PI) / 4];
   const props = [];
-  const motorPos = [];
   armAngles.forEach((ang, i) => {
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.08, 0.16), mat(0x272a30, { roughness: 0.35, metalness: 0.4 }));
+    const arm = new THREE.Mesh(createRoundedPlateGeo(2.85, 0.16, 0.08, 0.04, 0.01), mat(0x272a30, { roughness: 0.32, metalness: 0.45 }));
     arm.rotation.y = ang;
     if (i < 2) frame.add(arm);
     const mx = Math.cos(ang) * 1.38;
     const mz = Math.sin(ang) * 1.38;
-    motorPos.push([mx, mz]);
-    const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.26, 20), mat(i < 2 ? 0xd94826 : 0x1d5fd6, { metalness: 0.7, roughness: 0.25 }));
+    const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.26, 24), mat(i < 2 ? 0xd94826 : 0x1d5fd6, { metalness: 0.72, roughness: 0.22 }));
     motor.position.set(mx, 0.16, mz);
     frame.add(motor);
     const propG = new THREE.Group();
     propG.position.set(mx, 0.32, mz);
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.02, 0.13), mat(0x18181b, { transparent: true, opacity: 0.85 }));
+    const blade = new THREE.Mesh(createRoundedPlateGeo(1.18, 0.13, 0.02, 0.04, 0.005), mat(0x18181b, { transparent: true, opacity: 0.85 }));
     propG.add(blade);
     frame.add(propG);
     props.push(propG);
-    // Guard ring
-    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.025, 10, 28), mat(0x64748b, { roughness: 0.4 }));
+    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.025, 12, 32), mat(0x64748b, { roughness: 0.35, metalness: 0.3 }));
     guard.rotation.x = Math.PI / 2;
     guard.position.set(mx, 0.26, mz);
     frame.add(guard);
   });
   registerPart(ctx, 'frame', '220mm X-Frame & Guards', 'Rigid lightweight composite quadcopter frame', frame, [0, 0, 0], [0, 2.3, 0]);
 
-  const controller = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.12, 0.65), mat(0x006f74, { roughness: 0.35 }));
+  const controller = new THREE.Mesh(createRoundedPlateGeo(0.65, 0.65, 0.12, 0.08, 0.015), mat(0x006f74, { roughness: 0.32 }));
   controller.position.set(0, 1.76, 0);
   registerPart(ctx, 'controller', 'ESP32 / F4 Flight Controller', 'Runs 400Hz IMU PID stabilization & X-mix', controller, [0, 1.05, 0], [0, 2.08, 0]);
 
-  const battery = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.26, 0.46), mat(0xfacc15, { roughness: 0.4 }));
+  const battery = new THREE.Mesh(createRoundedPlateGeo(0.75, 0.46, 0.26, 0.06, 0.015), mat(0xfacc15, { roughness: 0.35 }));
   battery.position.set(0, 1.36, 0);
   registerPart(ctx, 'battery', '3S LiPo Battery 11.1V', 'High-discharge power pack strapped below deck', battery, [0, -0.75, 0], [0, 1.05, 0]);
 
-  const motorsStub = new THREE.Group();
-  registerPart(ctx, 'motors', 'Brushless Motors (×4 CW/CCW)', 'Counter-rotating thrust cancels yaw torque', motorsStub, [0, 0.45, 0], [1.38, 2.05, 1.38]);
+  registerPart(ctx, 'motors', 'Brushless Motors (×4 CW/CCW)', 'Counter-rotating thrust cancels yaw torque', new THREE.Group(), [0, 0.45, 0], [1.38, 2.05, 1.38]);
 
-  const altSensor = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 16), mat(0x06b6d4, { emissive: 0x06b6d4, emissiveIntensity: 0.8 }));
+  const altSensor = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 18), mat(0x06b6d4, { emissive: 0x06b6d4, emissiveIntensity: 0.8 }));
   altSensor.position.set(0, 1.2, 0);
-  const altBeam = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.2, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.15, side: THREE.DoubleSide, depthWrite: false }));
+  const altBeam = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.2, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.15, side: THREE.DoubleSide, depthWrite: false }));
   altBeam.position.set(0, 0.6, 0);
   ctx.envGroup.add(altBeam);
   registerPart(ctx, 'sensor', 'Downward ToF Altitude Sensor', 'Maintains steady indoor hover height', altSensor, [0, -1.05, 0], [0, 0.8, 0.5]);
@@ -704,14 +1199,13 @@ function buildDrone(ctx) {
   };
 }
 
-/* ==================== 7. SMART TRAFFIC AI ==================== */
+/* ==================== 9. SMART TRAFFIC AI ==================== */
 function buildTraffic(ctx) {
   const road = new THREE.Group();
-  const base = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.14, 3.6), mat(0x3f444c, { roughness: 0.85 }));
+  const base = new THREE.Mesh(createRoundedPlateGeo(3.6, 3.6, 0.14, 0.22, 0.02), mat(0x3f444c, { roughness: 0.78 }));
   base.position.y = 0.07;
   road.add(base);
-  // Crisp lane markings
-  const stripeMat = mat(0xf4f4f0, { roughness: 0.5 });
+  const stripeMat = mat(0xf4f4f0, { roughness: 0.45 });
   for (let i = -3; i <= 3; i++) {
     const s1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, 0.28), stripeMat);
     s1.position.set(0, 0.15, i * 0.48);
@@ -727,14 +1221,14 @@ function buildTraffic(ctx) {
     const p = new THREE.Group();
     p.position.set(x, 0.14, z);
     p.rotation.y = rotY;
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.75, 12), mat(0x272a30, { metalness: 0.6 }));
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.75, 16), mat(0x272a30, { metalness: 0.65 }));
     shaft.position.y = 0.875;
-    const box = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.78, 0.24), mat(0x18181b));
+    const box = new THREE.Mesh(createRoundedPlateGeo(0.32, 0.24, 0.78, 0.05, 0.01), mat(0x18181b));
     box.position.y = 1.65;
     p.add(shaft, box);
     [0xef4444, 0xf59e0b, 0x22c55e].forEach((hex, idx) => {
       const m = mat(hex, { emissive: hex, emissiveIntensity: 0.15 });
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 16), m);
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.085, 18, 18), m);
       b.position.set(0, 1.9 - idx * 0.25, 0.12);
       p.add(b);
       bulbs[key].push(m);
@@ -751,7 +1245,7 @@ function buildTraffic(ctx) {
   registerPart(ctx, 'controller', 'Arduino Uno R3', 'Computes lane queue ratios & phase timers', controller, [-0.85, 0.55, 0.7], [-1.35, 0.65, 1.15]);
 
   const sensors = new THREE.Group();
-  const s1 = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.22), mat(0x0f766e));
+  const s1 = new THREE.Mesh(createRoundedPlateGeo(0.28, 0.22, 0.22, 0.04, 0.008), mat(0x0f766e));
   s1.position.set(-0.45, 0.28, -1.45);
   const s2 = s1.clone();
   s2.position.set(1.45, 0.28, 0.45);
@@ -762,9 +1256,8 @@ function buildTraffic(ctx) {
   oled.position.set(1.25, 0.48, -1.2);
   registerPart(ctx, 'display', 'Countdown OLED & Buzzer', 'Displays safe crossing seconds & audio chime', oled, [0.75, 0.65, -0.75], [1.25, 0.9, -1.2]);
 
-  // Moving mini cars
-  const carA = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.2, 0.58), mat(0xd94826, { roughness: 0.35 }));
-  const carB = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.2, 0.32), mat(0x1d5fd6, { roughness: 0.35 }));
+  const carA = new THREE.Mesh(createRoundedPlateGeo(0.32, 0.58, 0.2, 0.06, 0.015), mat(0xd94826, { roughness: 0.3, clearcoat: 0.4 }));
+  const carB = new THREE.Mesh(createRoundedPlateGeo(0.58, 0.32, 0.2, 0.06, 0.015), mat(0x1d5fd6, { roughness: 0.3, clearcoat: 0.4 }));
   carA.position.set(-0.28, 0.24, -1.1);
   carB.position.set(1.1, 0.24, 0.28);
   ctx.envGroup.add(carA, carB);
@@ -796,29 +1289,29 @@ function buildTraffic(ctx) {
   };
 }
 
-/* ==================== 8. WIND TURBINE STEM ==================== */
+/* ==================== 10. WIND TURBINE STEM ==================== */
 function buildWind(ctx) {
   const tower = new THREE.Group();
-  const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.18, 1.5), mat(0x272a30, { roughness: 0.45 }));
+  const base = new THREE.Mesh(createRoundedPlateGeo(1.8, 1.5, 0.18, 0.18, 0.02), mat(0xf4f4f0, { roughness: 0.28, clearcoat: 0.4 }));
   base.position.y = 0.09;
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.22, 2.75, 22), mat(0xf4f4f0, { roughness: 0.35 }));
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.22, 2.75, 26), mat(0xffffff, { roughness: 0.28, clearcoat: 0.35 }));
   mast.position.y = 1.48;
   tower.add(base, mast);
   registerPart(ctx, 'tower', 'Tapered Mast & Lab Base', 'Vibration-damped horizontal-axis turbine stand', tower, [0, -0.35, 0], [0, 0.4, 0.9]);
 
-  const nacelle = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.42, 0.95), mat(0x0f766e, { roughness: 0.35 }));
+  const nacelle = new THREE.Mesh(createRoundedPlateGeo(0.45, 0.95, 0.42, 0.12, 0.02), mat(0x0f766e, { roughness: 0.3, clearcoat: 0.35 }));
   nacelle.position.set(0, 2.86, 0);
   registerPart(ctx, 'nacelle', 'Generator Nacelle', 'Converts shaft rotation to DC voltage via Faraday’s law', nacelle, [0, 0.85, -0.4], [0, 3.3, -0.2]);
 
   const rotor = new THREE.Group();
   rotor.position.set(0, 2.86, 0.56);
-  const hub = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.36, 18), mat(0xd94826, { roughness: 0.35 }));
+  const hub = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.36, 22), mat(0xd94826, { roughness: 0.32 }));
   hub.rotation.x = Math.PI / 2;
   rotor.add(hub);
   for (let i = 0; i < 3; i++) {
     const holder = new THREE.Group();
     holder.rotation.z = (i * Math.PI * 2) / 3;
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.55, 0.045), mat(0xffffff, { roughness: 0.25 }));
+    const blade = new THREE.Mesh(createRoundedPlateGeo(0.2, 0.045, 1.55, 0.05, 0.008), mat(0xffffff, { roughness: 0.22, clearcoat: 0.4 }));
     blade.position.y = 0.82;
     blade.rotation.y = 0.22;
     holder.add(blade);
@@ -827,12 +1320,12 @@ function buildWind(ctx) {
   registerPart(ctx, 'blades', '3-Blade Aerodynamic Rotor', 'Adjustable pitch airfoil blades capture wind kinetic energy', rotor, [0, 0.85, 0.95], [1.1, 3.45, 0.65]);
 
   const load = new THREE.Group();
-  const bb = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 0.65), mat(0xf5f5f0, { roughness: 0.5 }));
+  const bb = new THREE.Mesh(createRoundedPlateGeo(1.1, 0.65, 0.14, 0.06, 0.01), mat(0xf5f5f0, { roughness: 0.4 }));
   bb.position.set(1.25, 0.14, 0.35);
   const loadLeds = [];
   for (let i = 0; i < 4; i++) {
     const m = mat(0x22c55e, { emissive: 0x22c55e, emissiveIntensity: 0.9 });
-    const l = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), m);
+    const l = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 14), m);
     l.position.set(0.95 + i * 0.2, 0.28, 0.35);
     load.add(l);
     loadLeds.push(m);
@@ -852,7 +1345,7 @@ function buildWind(ctx) {
     const windSpeed = 4.6 + Math.sin(t * 0.7) * 1.9;
     rotor.rotation.z -= dt * windSpeed * 1.35;
     const v = (windSpeed * 0.85).toFixed(2);
-    const mw = Math.round((Number(v) * Number(v) / 100) * 1000);
+    const mw = Math.round(((Number(v) * Number(v)) / 100) * 1000);
     loadLeds.forEach((m, i) => {
       m.emissiveIntensity = windSpeed > 3.0 + i * 0.9 ? 1.8 : 0.12;
     });
@@ -867,6 +1360,8 @@ function buildWind(ctx) {
 
 export function buildArchetypeAssembly(archetype, ctx) {
   switch (archetype) {
+    case 'soccer': return buildSoccer(ctx);
+    case 'sorter': return buildSorter(ctx);
     case 'arm': return buildArm(ctx);
     case 'solar': return buildSolar(ctx);
     case 'camera': return buildCamera(ctx);

@@ -54,6 +54,18 @@ const FLOW_BY_ARCHETYPE = {
     { icon: '🧲', title: 'GENERATE', sub: 'Coil + Magnet', color: '#d97706', bg: '#fffbeb', tip: 'Faraday’s law turns magnetic motion into DC electricity.' },
     { icon: '💡', title: 'LIGHT UP', sub: 'LED Strip', color: '#15803d', bg: '#f0fdf4', tip: 'Stronger wind creates brighter LEDs & higher milliwatts!' },
   ],
+  soccer: [
+    { icon: '🕹️', title: 'HANDLE', sub: 'Radio Grp 5', color: '#1d5fd6', bg: '#edf3fd', tip: 'ACEBOTT joystick sends F/B/L/R + Red Button Kick (K) 50×/sec.' },
+    { icon: '🧠', title: 'SPEED TRIM', sub: 'micro:bit', color: '#0f766e', bg: '#e9f6f4', tip: 'Adjusts LEFT_FWD/RIGHT_FWD (0–1023) so the bot drives straight.' },
+    { icon: '⚡', title: '2× L298N', sub: 'Dual Drivers', color: '#d97706', bg: '#fffbeb', tip: 'Driver 1 spins wheels while Driver 2 powers the striker motor!' },
+    { icon: '⚽', title: 'STRIKE!', sub: '150ms Kick', color: '#d94826', bg: '#fdf0ec', tip: 'Kicker fires forward 150ms, retracts 150ms, and buzzes the handle.' },
+  ],
+  sorter: [
+    { icon: '🧲', title: 'PRE-SCAN', sub: 'Metal + IR', color: '#1d5fd6', bg: '#edf3fd', tip: 'Metal sensor watches the chute entrance while IR detects trapdoor arrival.' },
+    { icon: '💧', title: 'MOISTURE', sub: '4s Check', color: '#0f766e', bg: '#e9f6f4', tip: 'If not metal, moisture probe (<500 = Wet) decides Wet vs Dry!' },
+    { icon: '🔄', title: 'ROTATE', sub: '±120° Base', color: '#d97706', bg: '#fffbeb', tip: '28BYJ-48 stepper spins ±682 steps so Metal, Wet, or Dry bin aligns.' },
+    { icon: '♻️', title: 'DROP!', sub: '3s Trapdoor', color: '#15803d', bg: '#f0fdf4', tip: 'Servo opens trapdoor 3s, drops item cleanly, and returns Home!' },
+  ],
 };
 
 export function renderHowItWorksFlow(project) {
