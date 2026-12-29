@@ -2623,3 +2623,183 @@ details.pin-details summary {
     grid-template-columns: 1fr;
   }
 }
+
+/* ====== COOL DARK MODE THEME (OBSIDIAN SLATE + TACTILE HARDWARE) ====== */
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0c0f14;
+  --bg-subtle: #161b24;
+  --surface: #12161f;
+  --surface-muted: #181e29;
+  --border: #262e3d;
+  --border-strong: #374256;
+
+  --ink: #f3f4f6;
+  --ink-secondary: #b8c0ce;
+  --ink-muted: #848e9f;
+
+  --robotics: #f06543;
+  --robotics-soft: rgba(240, 101, 67, 0.16);
+  --ai: #5895ff;
+  --ai-soft: rgba(88, 149, 255, 0.16);
+  --stem: #2dd4bf;
+  --stem-soft: rgba(45, 212, 191, 0.15);
+
+  --accent: #f3f4f6;
+  --accent-hover: #ffffff;
+  --danger: #f87171;
+  --success: #34d399;
+  --amber: #fbbf24;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.6);
+}
+
+html[data-theme='dark'] .topbar {
+  background: rgba(12, 15, 20, 0.86);
+}
+
+html[data-theme='dark'] .brand-mark {
+  background: #f3f4f6;
+  color: #0c0f14;
+}
+
+html[data-theme='dark'] .btn-primary {
+  background: #f3f4f6;
+  border-color: #f3f4f6;
+  color: #0c0f14;
+}
+
+html[data-theme='dark'] .btn-primary:hover {
+  background: #ffffff;
+  border-color: #ffffff;
+}
+
+html[data-theme='dark'] .nav-tab:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme='dark'] .nav-tab.active {
+  background: #202736;
+  color: #ffffff;
+}
+
+html[data-theme='dark'] .filter-pill.active,
+html[data-theme='dark'] .ability-check {
+  background: #f3f4f6;
+  border-color: #f3f4f6;
+  color: #0c0f14;
+}
+
+html[data-theme='dark'] .prompt-input-wrap:focus-within,
+html[data-theme='dark'] .sugg-btn:hover,
+html[data-theme='dark'] .field input:focus,
+html[data-theme='dark'] .field select:focus,
+html[data-theme='dark'] .field textarea:focus,
+html[data-theme='dark'] .syllabus-search:focus {
+  background: #1d2432;
+  border-color: #6b7a94;
+}
+
+html[data-theme='dark'] .flow-node {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+html[data-theme='dark'] .flow-node.selected {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+html[data-theme='dark'] .flow-arrow span {
+  background: #94a3b8;
+}
+
+html[data-theme='dark'] .bom-vicon {
+  filter: saturate(1.1) brightness(0.92);
+}
+
+html[data-theme='dark'] .safety-note {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #fcd34d;
+}
+
+html[data-theme='dark'] .vstep-card.done,
+html[data-theme='dark'] .step-card.done,
+html[data-theme='dark'] .syllabus-table tr.completed-row {
+  background: rgba(52, 211, 153, 0.12);
+  border-color: rgba(52, 211, 153, 0.36);
+}
+
+html[data-theme='dark'] .level-badge.beginner {
+  background: rgba(45, 212, 191, 0.16);
+  color: #5eead4;
+}
+
+html[data-theme='dark'] .level-badge.intermediate {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fcd34d;
+}
+
+html[data-theme='dark'] .level-badge.advanced {
+  background: rgba(88, 149, 255, 0.18);
+  color: #93c5fd;
+}
+
+html[data-theme='dark'] .rancho-age-card,
+html[data-theme='dark'] .unit-card {
+  background: #171d28;
+}
+
+html[data-theme='dark'] .rancho-age-card:hover,
+html[data-theme='dark'] .rancho-age-card.active,
+html[data-theme='dark'] .unit-card:hover,
+html[data-theme='dark'] .unit-card.active {
+  background: #1e2635;
+}
+
+html[data-theme='dark'] .wire-map-card svg rect[fill='url(#dotGrid)'] {
+  fill: #131821;
+}
+
+html[data-theme='dark'] .hero-art-wrap,
+html[data-theme='dark'] .pc-thumb,
+html[data-theme='dark'] .track-world-img,
+html[data-theme='dark'] .domain-hero-art,
+html[data-theme='dark'] .journey-banner-img {
+  background: #1a202c;
+}
+
+html[data-theme='dark'] .hero-art-wrap img,
+html[data-theme='dark'] .pc-thumb img,
+html[data-theme='dark'] .track-world-img,
+html[data-theme='dark'] .domain-hero-art,
+html[data-theme='dark'] .journey-banner-img {
+  filter: brightness(0.9) contrast(1.04);
+}
+
+html[data-theme='dark'] .pc-thumb-icon {
+  background: rgba(18, 22, 31, 0.9);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme='dark'] .part-label {
+  background: rgba(243, 244, 246, 0.94);
+  color: #0c0f14;
+}
+
+html[data-theme='dark'] .part-label.selected {
+  background: var(--robotics);
+  color: #fff;
+}
+
+html[data-theme='dark'] .toast {
+  background: #f3f4f6;
+  color: #0c0f14;
+}
+
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

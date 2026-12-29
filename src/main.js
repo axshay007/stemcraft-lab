@@ -15,6 +15,25 @@ import {
 
 const STORAGE_KEY = 'stemcraft_custom_projects_v1';
 const SYLLABUS_DONE_KEY = 'stemcraft_robotics_syllabus_done_v1';
+const THEME_KEY = 'stemcraft_theme_v1';
+
+function loadTheme() {
+  try {
+    return localStorage.getItem(THEME_KEY) || 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+function applyTheme(theme) {
+  const isDark = theme === 'dark';
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  try {
+    localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+  } catch {
+    // ignore
+  }
+}
 
 function loadDoneClasses() {
   try {
@@ -50,8 +69,12 @@ function saveCustomProjects(list) {
   }
 }
 
+const initialTheme = loadTheme();
+applyTheme(initialTheme);
+
 const state = {
   view: 'studio', // studio | robotics | ai | stem | curriculum
+  theme: initialTheme,
   grade: 10,
   prompt: 'Autonomous Navigation Rover',
   domainHint: 'auto',
@@ -74,7 +97,7 @@ const state = {
   simulating: true,
   showWires: true,
   showLabels: false,
-  darkStudio: false,
+  darkStudio: initialTheme === 'dark',
   explode: 0,
 };
 
@@ -156,7 +179,10 @@ function renderShell() {
 
         <div class="topbar-actions">
           <span class="status-chip offline" id="api-status-chip"><span class="pulse"></span>Checking API…</span>
-          <button class="btn btn-primary btn-sm" id="btn-open-import" type="button">+ Add / Import Projects</button>
+          <button class="btn btn-sm theme-toggle-btn" id="btn-theme-toggle" type="button" aria-label="Toggle dark mode">
+            ${state.theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
+          </button>
+          <button class="btn btn-primary btn-sm" id="btn-open-import" type="button">+ Add / Import</button>
         </div>
       </div>
     </header>
@@ -240,7 +266,7 @@ function renderShell() {
 
         <div class="workbench-grid">
           <div class="viewer-card">
-            <div class="viewer-stage" id="viewer-stage">
+            <div class="viewer-stage ${state.darkStudio ? 'dark-studio' : ''}" id="viewer-stage">
               <div class="label-layer" id="label-layer" style="display:none;"></div>
 
               <div class="viewer-overlay-top">
@@ -248,7 +274,7 @@ function renderShell() {
                   <button class="hud-btn active" id="hud-sim" type="button">Pause Sim</button>
                   <button class="hud-btn active" id="hud-wires" type="button">Wires</button>
                   <button class="hud-btn" id="hud-labels" type="button">Labels</button>
-                  <button class="hud-btn" id="hud-theme" type="button">Dark Studio</button>
+                  <button class="hud-btn ${state.darkStudio ? 'active' : ''}" id="hud-theme" type="button">${state.darkStudio ? 'Light Studio' : 'Dark Studio'}</button>
                 </div>
                 <div class="viewer-hud-group">
                   <button class="hud-btn" id="hud-zoom-in" type="button" aria-label="Zoom in">Zoom +</button>
@@ -398,6 +424,7 @@ function initViewer() {
     },
   });
   viewer.loadArchetype(state.activeProject.archetype, state.activeProject.archetypeConfig || {});
+  if (state.darkStudio) viewer.setDarkStudio(true);
   state.viewerMounted = true;
 }
 
@@ -1321,8 +1348,25 @@ function openImportModal(defaultDomain = 'robotics') {
   });
 }
 
+function syncStudioTheme(dark) {
+  state.darkStudio = Boolean(dark);
+  viewer?.setDarkStudio(state.darkStudio);
+  document.getElementById('viewer-stage')?.classList.toggle('dark-studio', state.darkStudio);
+  const hudBtn = document.getElementById('hud-theme');
+  if (hudBtn) {
+    hudBtn.classList.toggle('active', state.darkStudio);
+    hudBtn.textContent = state.darkStudio ? 'Light Studio' : 'Dark Studio';
+  }
+}
+
 function bindShellEvents() {
   document.getElementById('btn-home')?.addEventListener('click', () => switchView('studio'));
+  document.getElementById('btn-theme-toggle')?.addEventListener('click', (e) => {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(state.theme);
+    e.currentTarget.innerHTML = state.theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+    syncStudioTheme(state.theme === 'dark');
+  });
   document.querySelectorAll('.nav-tab').forEach((btn) => {
     btn.addEventListener('click', () => switchView(btn.dataset.view));
   });
