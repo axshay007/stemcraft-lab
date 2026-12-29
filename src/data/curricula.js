@@ -83,6 +83,27 @@ export const CURRICULUM_MODULES = [
     ],
     projectIds: ['ai-vision-station', 'autonomous-drone', 'gesture-controlled-bot'],
   },
+  {
+    id: 'stage-5',
+    stage: 'Stage 5 · Ages 7–17 (Grades 2–12)',
+    title: 'Aero-Modeling, Rocketry & UAV Flight',
+    track: 'aero',
+    reference: 'Flite Test FT-STEM · NASA Glenn/JPL · NAR/OpenRocket · AMA · Vaayusastra',
+    duration: '12 modules · Beginner → Intermediate → Advanced',
+    controller: 'Water/Air & Gliders → 3× SG90 Servos → ESP32 + BMP280/MPU6050',
+    goal: 'Progress safely from 4 Forces gliders & 2L water rockets through FT-Tiny Trainer control surfaces & CG-vs-CP stability into OpenRocket kinematics & ESP32 flight avionics.',
+    topics: [
+      '7–10 yrs (Zero Pyro): 4 Forces, JPL Straw Rockets, FPG-9 Gliders & 2L Water Bottle Rockets',
+      '11–13 yrs: Airfoil AoA Stall, FT-Tiny Trainer Roll/Pitch/Yaw & NAR CG-vs-CP Parachute Recovery',
+      '14–17 yrs: OpenRocket Nose Drag & Motor Impulse Curves, ESP32 Apogee Latch & Fixed-Wing PID UAV',
+      'Safety Gates: No-Pyro Junior Tier, NAR LCO/RSO Rules & AMA TRUST / VLOS Guidelines',
+    ],
+    outcomes: [
+      'Verify rocket CG ahead of CP stability and test RC control surfaces interactively in 3D',
+      'Simulate motor thrust curves, airfoil stall angles & ESP32 barometric apogee detection',
+    ],
+    projectIds: ['water-bottle-rocket', 'ft-tiny-trainer-rc', 'rocket-stability-cg-cp', 'esp32-rocket-avionics'],
+  },
 ];
 
 export const RANCHO_AGE_TRACKS = [
@@ -122,6 +143,36 @@ export const RANCHO_AGE_TRACKS = [
 ];
 
 export const REFERENCE_CURRICULA = [
+  {
+    org: 'Flite Test (FT-STEM)',
+    focus: 'K–12 Aviation · Gliders, Tiny Trainer & Part 107',
+    structure: 'Foamboard Chuck Gliders, FT-Tiny Trainer opposing aileron/elevator/rudder force tests, CG tuning & high school UAV tracks.',
+    url: 'https://www.flitetest.com/collections/stem-steam',
+  },
+  {
+    org: 'NASA Glenn & NASA JPL Education',
+    focus: 'Aerodynamics, Straw Rockets & Water Bottle Rockets',
+    structure: 'Four Forces of Flight, JPL Straw Rocket angle/fin labs, 2-Liter Water Bottle Rockets & 4 Flight Phases of Model Rockets.',
+    url: 'https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/guide-to-rockets/',
+  },
+  {
+    org: 'NAR / Make: Rockets / OpenRocket',
+    focus: 'CG vs. CP Stability, Safety Code & Impulse Simulation',
+    structure: 'Air/water rockets → 1/4A–D solid motors, NAR Safety Code, string-swing CG-CP check, nose-cone drag & OpenRocket flight curves.',
+    url: 'https://www.scribd.com/document/162689470/OpenRocket-Technical-Documentation',
+  },
+  {
+    org: 'Academy of Model Aeronautics (AMA)',
+    focus: 'Youth Free-Flight Gliders & Safe Flying Rules',
+    structure: 'FPG-9 Foam Glider & AMA Alpha rubber-powered flyer progression into RC trainers under FAA Section 349 & AMA TRUST.',
+    url: 'https://www.modelaircraft.org/sites/default/files/HistoryOfTheAMA1936to1966Book.pdf',
+  },
+  {
+    org: 'Vaayusastra Aerospace & Rocketeers India',
+    focus: 'Ages 5–17 Aeronautics, Space & NEP Model Rocketry',
+    structure: 'Hands-on aero-modeling, fin alignment, satellite/avionics telemetry pods, and DGCA drone piloting tracks.',
+    url: 'https://www.vaayusastra.com/academics',
+  },
   {
     org: 'AI Genius (Codingal Grades 3–7 PDF)',
     focus: 'Ages 7–13 · 8 Modules · Visual AI, Apps & Games',

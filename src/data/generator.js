@@ -25,7 +25,15 @@ function matchBaseProject(promptText) {
     { id: 'dual-sonar-obstacle-car', test: /dual[- ]?sonar|2x hc-sr04|two ultrasonic|obstacle car|obstacle avoider/ },
     { id: 'microbit-joystick-rover', test: /acebott|joystick.*rover|micro:bit.*joystick|wireless rover/ },
     { id: 'microbit-gesture-tilt-rover', test: /tilt.*rover|micro:bit.*gesture|hand[- ]gesture.*rover/ },
-    { id: 'autonomous-drone', test: /drone|quadcopter|uav|fly|flight|helicopter|aerial/ },
+    { id: 'water-bottle-rocket', test: /water rocket|bottle rocket|water bottle rocket|2l rocket/ },
+    { id: 'rubber-prop-flyer', test: /rubber.*prop|rubber[- ]band.*plane|free[- ]flight|ama alpha/ },
+    { id: 'chuck-glider-forces', test: /chuck glider|fpg-9|straw rocket|four forces|glider|aero\s*model/ },
+    { id: 'esp32-rocket-avionics', test: /rocket avionics|apogee.*latch|bmp280.*rocket|flight computer|ejection bay/ },
+    { id: 'openrocket-nose-impulse', test: /openrocket|nose cone|impulse curve|thrust curve|d12|c6-5|b6-4/ },
+    { id: 'rocket-stability-cg-cp', test: /cg.*cp|center of pressure|model rocket|parachute recovery|nar safety|rocketeer/ },
+    { id: 'autonomous-fixed-wing-uav', test: /fixed[- ]wing|flying wing|part 107|dgca.*uav|autopilot.*plane/ },
+    { id: 'ft-tiny-trainer-rc', test: /tiny trainer|flite test|aileron|elevator|rudder|control surface|airfoil|rc plane/ },
+    { id: 'autonomous-drone', test: /drone|quadcopter|\buav\b|fly|flight|helicopter|aerial/ },
     { id: 'robotic-arm-4dof', test: /\barm\b|gripper|claw|manipulator|pick and place|pick-and-place|sorting arm|scarecrow|ping pong|joystick/ },
     { id: 'smart-plant-watering', test: /plant|garden|irrigat|water dispenser|coffee dispenser|soil|moisture|hydropon|greenhouse|farm|agri|pump/ },
     { id: 'solar-tracker-stem', test: /solar|sun|photovoltaic|pv panel|heliostat|ldr tracker|street light|automatic street/ },
@@ -169,6 +177,8 @@ const CLIENT_KEYWORDS = [
   { key: 'camera', match: /camera|vision|opencv|yolo|object detection/i, label: 'Camera / Vision Module' },
   { key: 'solar', match: /solar|photovoltaic|ldr|tracker/i, label: 'Solar Panel + LDR' },
   { key: 'moisture', match: /moisture|soil|pump|relay|irrigation/i, label: 'Soil Moisture & Pump' },
+  { key: 'barometer', match: /bmp280|baromet|altimet|apogee|parachute/i, label: 'BMP280 Altimeter & Recovery' },
+  { key: 'airfoil', match: /airfoil|aileron|glider|rocket|cg.*cp|openrocket/i, label: 'Aerodynamics & Stability' },
 ];
 
 async function fetchJsonSafe(url, timeoutMs = 4500) {

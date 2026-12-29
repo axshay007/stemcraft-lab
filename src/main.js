@@ -2,6 +2,7 @@ import './styles.css';
 import { PROJECTS, PROMPT_SUGGESTIONS, AGE_GROUPS, SKILL_LEVELS } from './data/projects.js';
 import { CURRICULUM_MODULES, REFERENCE_CURRICULA, RANCHO_AGE_TRACKS } from './data/curricula.js';
 import { AI_AGE_TRACKS } from './data/aiModules.js';
+import { AERO_AGE_TRACKS } from './data/aeroModules.js';
 import { ROBOTICS_EXPLORER_SYLLABUS, SYLLABUS_GROUPS } from './data/roboticsSyllabus.js';
 import { adaptProjectForGrade, generateProjectFromPrompt } from './data/generator.js';
 import { Stem3DViewer } from './three/viewer.js';
@@ -15,6 +16,8 @@ import {
   renderLevel1MechanicsModule,
   renderAILabModule,
   renderAISyllabusPanel,
+  renderAeroLabModule,
+  renderAeroSyllabusPanel,
 } from './ui/infographics.js';
 
 const STORAGE_KEY = 'stemcraft_custom_projects_v1';
@@ -121,6 +124,7 @@ function esc(str) {
 
 function domainLabel(domain) {
   if (domain === 'ai') return 'AI / ML';
+  if (domain === 'aero') return 'Aero & Rocketry';
   if (domain === 'stem') return 'STEM';
   return 'Robotics';
 }
@@ -169,7 +173,7 @@ function renderShell() {
           </span>
           <span class="brand-text">
             <span class="brand-name">StemCraft Lab</span>
-            <span class="brand-sub">K-12 Robotics · AI/ML · STEM Studio</span>
+            <span class="brand-sub">K-12 Robotics · AI/ML · Aero · STEM</span>
           </span>
         </button>
 
@@ -177,6 +181,7 @@ function renderShell() {
           <button class="nav-tab active" data-view="studio" type="button">3D Studio</button>
           <button class="nav-tab" data-view="robotics" type="button"><span class="domain-dot robotics"></span>Robotics</button>
           <button class="nav-tab" data-view="ai" type="button"><span class="domain-dot ai"></span>AI / ML</button>
+          <button class="nav-tab" data-view="aero" type="button"><span class="domain-dot aero"></span>Aero &amp; Rocketry</button>
           <button class="nav-tab" data-view="stem" type="button"><span class="domain-dot stem"></span>STEM Projects</button>
           <button class="nav-tab" data-view="curriculum" type="button">Curriculum</button>
         </nav>
@@ -196,7 +201,7 @@ function renderShell() {
       <section id="view-studio">
         <div class="hero-visual-banner">
           <div class="hero-visual-copy">
-            <h1>Build Robots, AI &amp; Science in 3D!</h1>
+            <h1>Build Robots, AI, Rockets &amp; Science in 3D!</h1>
             <div class="hero-step-ribbon">
               <span class="hero-step-chip">💡 1. Pick Idea</span>
               <span class="hero-step-arrow">→</span>
@@ -210,8 +215,8 @@ function renderShell() {
                 <div class="metric-lbl">3D Projects</div>
               </div>
               <div class="metric-card">
-                <div class="metric-val">50</div>
-                <div class="metric-lbl">Robotics Classes</div>
+                <div class="metric-val">78+</div>
+                <div class="metric-lbl">Syllabus Modules</div>
               </div>
               <div class="metric-card">
                 <div class="metric-val">G1–G12</div>
@@ -233,7 +238,7 @@ function renderShell() {
               <input
                 id="prompt-input"
                 type="text"
-                placeholder="Try: 'navigation rover with ultrasonic sensor', 'dual-axis solar tracker', 'AI vision camera'…"
+                placeholder="Try: 'water bottle rocket', 'FT-Tiny Trainer RC plane', 'navigation rover', 'AI vision camera'…"
                 value="${esc(state.prompt)}"
                 aria-label="Project prompt"
               />
@@ -250,6 +255,7 @@ function renderShell() {
               <option value="auto">Auto Domain</option>
               <option value="robotics">Robotics</option>
               <option value="ai">AI / ML</option>
+              <option value="aero">Aero &amp; Rocketry</option>
               <option value="stem">STEM</option>
             </select>
 
@@ -334,16 +340,17 @@ function renderShell() {
           </aside>
         </div>
 
-        <!-- 3 Illustrated Track World Cards -->
+        <!-- 4 Illustrated Track World Cards -->
         <div class="section-head">
           <div>
             <h2>Pick Your Lab World</h2>
-            <p style="font-size:13px;">Jump into Robotics, AI / ML, or STEM projects.</p>
+            <p style="font-size:13px;">Jump into Robotics, AI / ML, Aero &amp; Rocketry, or STEM projects.</p>
           </div>
           <div class="filter-bar">
             <button class="filter-pill active" data-filter="all" type="button">All</button>
             <button class="filter-pill" data-filter="robotics" type="button">Robotics</button>
             <button class="filter-pill" data-filter="ai" type="button">AI / ML</button>
+            <button class="filter-pill" data-filter="aero" type="button">Aero &amp; Rocketry</button>
             <button class="filter-pill" data-filter="stem" type="button">STEM</button>
           </div>
         </div>
@@ -368,6 +375,16 @@ function renderShell() {
               <span class="domain-tag ai">Open →</span>
             </div>
           </button>
+          <button type="button" class="track-world-card" data-jump-view="aero">
+            <img class="track-world-img" src="./images/track_aero.jpg" alt="Model rocket, water bottle rocket, RC glider and flight computer illustration" />
+            <div class="track-world-foot">
+              <div>
+                <div class="track-world-title">🚀 Aero &amp; Rocketry</div>
+                <div class="track-world-meta">Gliders · Rockets · Avionics</div>
+              </div>
+              <span class="domain-tag aero">Open →</span>
+            </div>
+          </button>
           <button type="button" class="track-world-card" data-jump-view="stem">
             <img class="track-world-img" src="./images/track_stem.jpg" alt="Solar panel, smart plant, and wind turbine illustration" />
             <div class="track-world-foot">
@@ -386,14 +403,15 @@ function renderShell() {
       <!-- Dedicated Section Views -->
       <section id="view-robotics" style="display:none;"></section>
       <section id="view-ai" style="display:none;"></section>
+      <section id="view-aero" style="display:none;"></section>
       <section id="view-stem" style="display:none;"></section>
       <section id="view-curriculum" style="display:none;"></section>
     </main>
 
     <footer class="site-footer">
       <div class="footer-inner">
-        <span><strong>StemCraft Lab</strong> — Interactive K-12 Robotics, AI/ML &amp; STEM Workbench</span>
-        <span>Curated with Rancho Labs (7–17 yrs), Playto Labs, CBSE AI (417/843) &amp; CMU Robotics Academy.</span>
+        <span><strong>StemCraft Lab</strong> — Interactive K-12 Robotics, AI/ML, Aero &amp; STEM Workbench</span>
+        <span>Curated with Flite Test, NASA STEM, OpenRocket, Rancho Labs, AI Genius/Expert &amp; CMU Robotics Academy.</span>
       </div>
     </footer>
 
@@ -749,6 +767,11 @@ function renderBlueprintBody() {
 function getArchetypeEmoji(arch) {
   return (
     {
+      waterrocket: '🚀',
+      chuckglider: '🪁',
+      rctrainer: '🛩️',
+      modelrocket: '🚀',
+      rocketavionics: '📡',
       seesaw: '⚖️',
       towtruck: '🚚',
       rickshaw: '🛺',
@@ -777,6 +800,7 @@ function getArchetypeEmoji(arch) {
 
 function getDomainImage(domain) {
   if (domain === 'ai') return './images/track_ai.jpg';
+  if (domain === 'aero') return './images/track_aero.jpg';
   if (domain === 'stem') return './images/track_stem.jpg';
   return './images/track_robotics.jpg';
 }
@@ -1016,12 +1040,20 @@ function renderDomainSection(domainKey) {
       chips: ['📷 Vision', '✋ Gestures', '🎙️ Voice', '🚦 Smart City'],
       img: './images/track_ai.jpg',
     },
+    aero: {
+      title: '🚀 Aero-Modeling & Rocketry',
+      chips: ['🪁 Gliders', '💧 Water Rockets', '🛩️ RC Surfaces', '📡 Avionics'],
+      img: './images/track_aero.jpg',
+    },
     stem: {
       title: '🌱 STEM Science Lab',
       chips: ['☀️ Solar', '💧 Smart Plants', '🌬️ Wind', '🌤️ Weather'],
       img: './images/track_stem.jpg',
     },
   }[domainKey];
+
+  const ageTracks =
+    domainKey === 'ai' ? AI_AGE_TRACKS : domainKey === 'aero' ? AERO_AGE_TRACKS : domainKey === 'robotics' ? RANCHO_AGE_TRACKS : null;
 
   target.innerHTML = `
     <div class="domain-hero-card">
@@ -1036,9 +1068,9 @@ function renderDomainSection(domainKey) {
       <img class="domain-hero-art" src="${meta.img}" alt="${esc(meta.title)} illustration" />
     </div>
     ${
-      domainKey === 'robotics' || domainKey === 'ai'
+      ageTracks
         ? `<div class="rancho-age-grid">
-             ${(domainKey === 'ai' ? AI_AGE_TRACKS : RANCHO_AGE_TRACKS).map(
+             ${ageTracks.map(
                (r) => `
                <button type="button" class="rancho-age-card ${state.filterAge === r.age ? 'active' : ''}" data-rancho-age="${esc(r.age)}" style="--r-color:${r.color};--r-bg:${r.bg};">
                  <div class="rancho-age-top">
@@ -1055,9 +1087,11 @@ function renderDomainSection(domainKey) {
     <div id="${domainKey}-age-level-filters"></div>
     ${domainKey === 'robotics' || domainKey === 'stem' ? `<div id="${domainKey}-level1-mechanics-slot"></div>` : ''}
     ${domainKey === 'ai' ? `<div id="ai-lab-slot"></div>` : ''}
+    ${domainKey === 'aero' ? `<div id="aero-lab-slot"></div>` : ''}
     <div class="project-grid" id="grid-${domainKey}"></div>
     ${domainKey === 'robotics' ? '<div id="robotics-syllabus-slot"></div>' : ''}
     ${domainKey === 'ai' ? '<div id="ai-syllabus-slot"></div>' : ''}
+    ${domainKey === 'aero' ? '<div id="aero-syllabus-slot"></div>' : ''}
   `;
 
   const syncDomainMechanics = () => {
@@ -1097,6 +1131,10 @@ function renderDomainSection(domainKey) {
     renderAILabModule('ai-lab-slot', (pid) => openProjectInStudio(pid));
     renderAISyllabusPanel('ai-syllabus-slot', (pid) => openProjectInStudio(pid));
   }
+  if (domainKey === 'aero') {
+    renderAeroLabModule('aero-lab-slot', (pid) => openProjectInStudio(pid));
+    renderAeroSyllabusPanel('aero-syllabus-slot', (pid) => openProjectInStudio(pid));
+  }
 }
 
 function renderCurriculumView() {
@@ -1106,8 +1144,8 @@ function renderCurriculumView() {
     <div class="section-head top">
       <div>
         <span class="meta-pill" style="margin-bottom:8px;display:inline-block;">Ages 7–17 · Beginner → Intermediate → Advanced</span>
-        <h2>Structured K-12 Robotics, AI &amp; STEM Curriculum</h2>
-        <p>Curated with Rancho Labs age pathways (7–10, 11–13, 14–17 yrs), your 50-class Robotics Explorer V2 syllabus, Playto Labs, CBSE AI (417/843), and CMU Robotics Academy.</p>
+        <h2>Structured K-12 Robotics, AI, Aero &amp; STEM Curriculum</h2>
+        <p>Curated with Flite Test FT-STEM, NASA Glenn/JPL, OpenRocket, Rancho Labs age pathways (7–10, 11–13, 14–17 yrs), Robotics Explorer V2, AI Genius/Expert, and CMU Robotics Academy.</p>
       </div>
       <button class="btn btn-primary" type="button" id="curr-add-btn">+ Import Custom Syllabus Projects</button>
     </div>
@@ -1158,6 +1196,7 @@ function renderCurriculumView() {
 
     <div id="curriculum-syllabus-slot"></div>
     <div id="curriculum-ai-syllabus-slot"></div>
+    <div id="curriculum-aero-syllabus-slot"></div>
 
     <table class="curr-source-table">
       <thead>
@@ -1195,6 +1234,7 @@ function renderCurriculumView() {
   document.getElementById('curr-add-btn')?.addEventListener('click', () => openImportModal('robotics'));
   renderRoboticsSyllabusPanel('curriculum-syllabus-slot');
   renderAISyllabusPanel('curriculum-ai-syllabus-slot', (pid) => openProjectInStudio(pid));
+  renderAeroSyllabusPanel('curriculum-aero-syllabus-slot', (pid) => openProjectInStudio(pid));
 }
 
 function openProjectInStudio(projectId) {
@@ -1228,11 +1268,11 @@ function switchView(viewName) {
   document.querySelectorAll('.nav-tab').forEach((t) => {
     t.classList.toggle('active', t.dataset.view === viewName);
   });
-  ['studio', 'robotics', 'ai', 'stem', 'curriculum'].forEach((v) => {
+  ['studio', 'robotics', 'ai', 'aero', 'stem', 'curriculum'].forEach((v) => {
     const el = document.getElementById(`view-${v}`);
     if (el) el.style.display = v === viewName ? 'block' : 'none';
   });
-  if (viewName === 'robotics' || viewName === 'ai' || viewName === 'stem') {
+  if (viewName === 'robotics' || viewName === 'ai' || viewName === 'aero' || viewName === 'stem') {
     renderDomainSection(viewName);
   } else if (viewName === 'curriculum') {
     renderCurriculumView();
@@ -1293,7 +1333,7 @@ function openImportModal(defaultDomain = 'robotics') {
           <button class="btn btn-ghost btn-sm" id="modal-close" type="button">Close</button>
         </div>
         <p class="bp-summary" style="margin-bottom:14px;">
-          Ready for your project list! Add a single project or paste multiple titles (one per line) to add them straight into Robotics, AI/ML, or STEM. They save locally in your browser.
+          Ready for your project list! Add a single project or paste multiple titles (one per line) to add them straight into Robotics, AI/ML, Aero &amp; Rocketry, or STEM. They save locally in your browser.
         </p>
         <form id="import-form" class="field-grid">
           <div class="field-row-2">
@@ -1302,6 +1342,7 @@ function openImportModal(defaultDomain = 'robotics') {
               <select id="imp-domain">
                 <option value="robotics" ${defaultDomain === 'robotics' ? 'selected' : ''}>Robotics</option>
                 <option value="ai" ${defaultDomain === 'ai' ? 'selected' : ''}>AI / ML</option>
+                <option value="aero" ${defaultDomain === 'aero' ? 'selected' : ''}>Aero &amp; Rocketry</option>
                 <option value="stem" ${defaultDomain === 'stem' ? 'selected' : ''}>STEM Projects</option>
               </select>
             </div>
@@ -1314,6 +1355,11 @@ function openImportModal(defaultDomain = 'robotics') {
             <label for="imp-arch">3D Hardware Base Model</label>
             <select id="imp-arch">
               <option value="rover">Navigation Rover (2WD / 4WD)</option>
+              <option value="waterrocket">2-Liter Water Bottle Rocket + Pad</option>
+              <option value="chuckglider">Four Forces Chuck Glider / Straw Flyer</option>
+              <option value="rctrainer">FT-Tiny Trainer 3-Axis RC Airplane</option>
+              <option value="modelrocket">Model Rocket (CG vs. CP &amp; Parachute)</option>
+              <option value="rocketavionics">ESP32 Rocket Avionics &amp; Apogee Latch</option>
               <option value="soccer">Robo Soccer Bot (Dual L298N + Kicker)</option>
               <option value="sorter">Waste Segregation Bin (Stepper + Servo)</option>
               <option value="arm">4-DOF Robotic Arm</option>
@@ -1327,7 +1373,7 @@ function openImportModal(defaultDomain = 'robotics') {
           </div>
           <div class="field">
             <label for="imp-titles">Project Title(s) — one per line for bulk import</label>
-            <textarea id="imp-titles" rows="4" placeholder="Mars Crater Explorer Rover&#10;Smart Flood Warning Buoy&#10;Classroom Attendance Face AI" required></textarea>
+            <textarea id="imp-titles" rows="4" placeholder="Mars Crater Explorer Rover&#10;Two-Stage Water Rocket&#10;Classroom Attendance Face AI" required></textarea>
           </div>
           <div class="field">
             <label for="imp-summary">Short Description (optional)</label>
@@ -1382,7 +1428,7 @@ function openImportModal(defaultDomain = 'robotics') {
     if (metricEl) metricEl.textContent = String(allProjects().length);
 
     renderCatalogGrid('studio-catalog-grid', state.filterDomain);
-    if (['robotics', 'ai', 'stem'].includes(state.view)) renderDomainSection(state.view);
+    if (['robotics', 'ai', 'aero', 'stem'].includes(state.view)) renderDomainSection(state.view);
     close();
     showToast(`Added ${created.length} project${created.length > 1 ? 's' : ''} to ${domainLabel(domain)}!`);
   });

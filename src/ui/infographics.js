@@ -1,5 +1,6 @@
 import { PARALLEL_FOUNDATIONS } from '../data/mechanicsModules.js';
 import { AI_SYLLABUS_MODULES } from '../data/aiModules.js';
+import { AERO_SYLLABUS_MODULES } from '../data/aeroModules.js';
 
 function esc(s) {
   return String(s ?? '')
@@ -141,6 +142,36 @@ const FLOW_BY_ARCHETYPE = {
     { icon: '⚖️', title: 'LOGITS', sub: 'Confidence %', color: '#d97706', bg: '#fffbeb', tip: 'Scores every candidate class or next token probability.' },
     { icon: '🗣️', title: 'AI OUTPUT', sub: 'Gemini / TTS', color: '#15803d', bg: '#f0fdf4', tip: 'Delivers final smart answer, translation, or Speech Symphony voice!' },
   ],
+  waterrocket: [
+    { icon: '💧', title: '33% WATER', sub: 'Propellant', color: '#0284c7', bg: '#e0f2fe', tip: 'Fill 2L bottle 1/3 with water — leaving 2/3 room for compressed air.' },
+    { icon: '🚲', title: 'PUMP 50 PSI', sub: 'Air Energy', color: '#d97706', bg: '#fffbeb', tip: 'Bicycle pump squeezes air tightly above the water column on the PVC pad.' },
+    { icon: '🚀', title: 'JET BLAST', sub: '3rd Law', color: '#d94826', bg: '#fdf0ec', tip: 'Pulling the release pin blasts water DOWN so the rocket launches UP!' },
+    { icon: '🎯', title: '4 FINS + CG', sub: 'Straight Up', color: '#0f766e', bg: '#e9f6f4', tip: 'Nose cone clay + 4 rear fins keep the rocket arrow-straight at 34 m!' },
+  ],
+  chuckglider: [
+    { icon: '💪', title: 'THRUST', sub: 'Toss / Prop', color: '#16a34a', bg: '#f0fdf4', tip: 'Your forward toss (or rubber-band prop) creates airspeed over the wing.' },
+    { icon: '🕊️', title: 'LIFT', sub: 'Wide Wing', color: '#0284c7', bg: '#e0f2fe', tip: 'Air deflected downward by the wing & angle of attack lifts the plane up!' },
+    { icon: '⚖️', title: 'NOSE CLAY', sub: 'CG @ 30%', color: '#d97706', bg: '#fffbeb', tip: 'Balancing at front 1/3 wing chord stops stalls and extends glide!' },
+    { icon: '📐', title: 'ELEVONS', sub: '+3° Flare', color: '#d94826', bg: '#fdf0ec', tip: 'Up-bent tail tabs keep the nose smoothly level for long flights.' },
+  ],
+  rctrainer: [
+    { icon: '🕹️', title: 'STICKS', sub: 'Roll/Pitch/Yaw', color: '#1d5fd6', bg: '#edf3fd', tip: 'Pilot sticks send PWM commands for Roll, Pitch, Yaw & Throttle.' },
+    { icon: '🦾', title: '3× SG90', sub: 'Servo Horns', color: '#0f766e', bg: '#e9f6f4', tip: 'Micro servos push control horns on opposing ailerons, elevator & rudder.' },
+    { icon: '🌬️', title: 'AIRFLOW', sub: 'Deflects Air', color: '#d97706', bg: '#fffbeb', tip: 'Right aileron UP + Left aileron DOWN pushes left wing up to bank right!' },
+    { icon: '🛩️', title: 'FORCE TEST', sub: 'Safe Flight', color: '#d94826', bg: '#fdf0ec', tip: 'Flite Test pre-flight check verifies every surface pushes air the right way.' },
+  ],
+  modelrocket: [
+    { icon: '🔥', title: '1. BOOST', sub: 'Motor Thrust', color: '#d94826', bg: '#fdf0ec', tip: 'Certified solid motor accelerates rocket smoothly off steel launch rod.' },
+    { icon: '⚖️', title: '2. CG > CP', sub: '1.5 Cal Stable', color: '#0284c7', bg: '#e0f2fe', tip: 'Gold CG stays ahead of Cyan CP so swept fins point rocket into wind.' },
+    { icon: '📈', title: '3. COAST', sub: 'Apogee Peak', color: '#d97706', bg: '#fffbeb', tip: 'Rocket coasts upward after burnout until velocity reaches 0 m/s at apogee.' },
+    { icon: '🪂', title: '4. CHUTE', sub: 'Safe Landing', color: '#15803d', bg: '#f0fdf4', tip: 'Wadding shields parachute as delay charge pops nose cone for soft landing!' },
+  ],
+  rocketavionics: [
+    { icon: '📡', title: 'BMP280', sub: 'I2C Altitude', color: '#7c3aed', bg: '#f5f3ff', tip: 'Samples air pressure 50×/sec via payload wall static vent holes.' },
+    { icon: '🧭', title: 'MPU6050', sub: '2.2G Launch', color: '#0284c7', bg: '#e0f2fe', tip: 'Detects boost acceleration & nose pitch-over as rocket crests apogee.' },
+    { icon: '💾', title: 'ESP32 + SD', sub: '50Hz Log', color: '#0f766e', bg: '#e9f6f4', tip: 'Dual-check detects Peak − Current > 1.5m and saves black-box CSV.' },
+    { icon: '🔓', title: 'SG90 LATCH', sub: 'Pyro-Free!', color: '#d94826', bg: '#fdf0ec', tip: 'Rotates 90° to pop spring parachute hatch—zero black powder needed!' },
+  ],
 };
 
 export function renderHowItWorksFlow(project) {
@@ -206,6 +237,17 @@ export function getPartVisual(partId, name = '') {
   if (/led|light|ring/.test(s)) return { icon: '💡', bg: '#fef9c3', color: '#b45309' };
   if (/blade|wind|nacelle|tower/.test(s)) return { icon: '🌀', bg: '#ecfeff', color: '#0f766e' };
   if (/joystick/.test(s)) return { icon: '🕹️', bg: '#f5f3ff', color: '#6d28d9' };
+  if (/nose/.test(s)) return { icon: '🔺', bg: '#fdf0ec', color: '#d94826' };
+  if (/bottle|nozzle/.test(s)) return { icon: '🥤', bg: '#e0f2fe', color: '#0284c7' };
+  if (/parachute|recovery|chute/.test(s)) return { icon: '🪂', bg: '#fffbeb', color: '#d97706' };
+  if (/wing|aileron|elevon|tail/.test(s)) return { icon: '🛩️', bg: '#e0f2fe', color: '#0284c7' };
+  if (/propeller|\bprop\b/.test(s)) return { icon: '🌀', bg: '#fefce8', color: '#ca8a04' };
+  if (/fin/.test(s)) return { icon: '📐', bg: '#edf3fd', color: '#1d5fd6' };
+  if (/barometer|bmp280/.test(s)) return { icon: '🌡️', bg: '#f5f3ff', color: '#7c3aed' };
+  if (/imu|mpu6050/.test(s)) return { icon: '🧭', bg: '#e0f2fe', color: '#0284c7' };
+  if (/gps/.test(s)) return { icon: '🛰️', bg: '#edf3fd', color: '#1d5fd6' };
+  if (/\bsd\b|logger/.test(s)) return { icon: '💾', bg: '#e9f6f4', color: '#0f766e' };
+  if (/pad|sled|fuselage|body|airframe|rubber/.test(s)) return { icon: '🚀', bg: '#fdf0ec', color: '#d94826' };
   if (/chassis|frame|base|road/.test(s)) return { icon: '🧱', bg: '#f4f4f5', color: '#3f3f46' };
   return { icon: '🔧', bg: '#f4f4f5', color: '#3f3f46' };
 }
@@ -1482,6 +1524,477 @@ export function renderAISyllabusPanel(containerId, onLaunchProject) {
     root.querySelectorAll('[data-aisyl-launch]').forEach((btn) => {
       btn.addEventListener('click', () => {
         onLaunchProject?.(btn.dataset.aisylLaunch);
+      });
+    });
+  }
+
+  draw();
+}
+
+export function renderAeroLabModule(containerId, onLaunchProject) {
+  const root = document.getElementById(containerId);
+  if (!root) return;
+
+  const ui = {
+    tab: 'airfoil', // airfoil | controls | stability | thrust
+    aoa: 6, // -5 .. +22 deg
+    wind: 14, // 6 .. 24 m/s
+    roll: 'level', // left | level | right
+    pitch: 'cruise', // climb | cruise | dive
+    yaw: 'center', // left | center | right
+    noseMass: 15, // 0 .. 30 g
+    finSize: 'medium', // small | medium | swept
+    motor: 'B6-4', // WATER | A8-3 | B6-4 | C6-5 | D12-5
+    noseShape: 'ogive', // conical | ogive
+  };
+
+  const MOTORS = {
+    WATER: { label: '2L Water 60psi', impulse: '4.5 N·s', peakN: 58, burn: 0.25, coast: 2.3, apogeeBase: 36, delay: 'Passive' },
+    'A8-3': { label: 'Estes A8-3', impulse: '2.5 N·s', peakN: 10.7, burn: 0.5, coast: 3.1, apogeeBase: 64, delay: '3s' },
+    'B6-4': { label: 'Estes B6-4', impulse: '5.0 N·s', peakN: 12.1, burn: 0.85, coast: 4.0, apogeeBase: 118, delay: '4s' },
+    'C6-5': { label: 'Estes C6-5', impulse: '10.0 N·s', peakN: 14.1, burn: 1.6, coast: 4.9, apogeeBase: 215, delay: '5s' },
+    'D12-5': { label: 'Estes D12-5', impulse: '20.0 N·s', peakN: 29.7, burn: 1.65, coast: 5.4, apogeeBase: 340, delay: '5s' },
+  };
+
+  function computeAeroState() {
+    const stalled = ui.aoa > 14 || ui.aoa < -3;
+    const cl = stalled
+      ? Math.max(0.25, 1.35 - Math.abs(ui.aoa - 14) * 0.14)
+      : Math.max(-0.2, 0.35 + ui.aoa * 0.085);
+    const cd = stalled ? 0.28 + Math.abs(ui.aoa) * 0.025 : 0.04 + (ui.aoa * ui.aoa) * 0.0012;
+    const ldRatio = (cl / cd).toFixed(1);
+    const liftN = (0.5 * 1.225 * ui.wind * ui.wind * 0.18 * cl).toFixed(1);
+
+    const cgCm = 27 - ui.noseMass * 0.36;
+    const cpCm = ui.finSize === 'small' ? 21.5 : ui.finSize === 'medium' ? 27.5 : 31.0;
+    const calibers = ((cpCm - cgCm) / 4.1).toFixed(2);
+    const isStable = Number(calibers) >= 1.0 && Number(calibers) <= 2.8;
+    const isOver = Number(calibers) > 2.8;
+
+    const m = MOTORS[ui.motor];
+    const dragFactor = ui.noseShape === 'ogive' ? 1.08 : 0.88;
+    const apogee = Math.round(m.apogeeBase * dragFactor);
+
+    return { stalled, cl, cd, ldRatio, liftN, cgCm, cpCm, calibers, isStable, isOver, m, apogee };
+  }
+
+  function renderAirfoilSvg(st) {
+    const rot = -ui.aoa;
+    const flowColor = st.stalled ? '#ef4444' : '#0284c7';
+    return `
+      <svg viewBox="0 0 380 155" width="100%" height="155" class="mech-svg" aria-label="Wind tunnel airfoil diagram">
+        <rect x="0" y="0" width="380" height="155" rx="10" class="mech-svg-bg" fill="#f8fafc"/>
+        ${[-38, -18, 2, 22, 42]
+          .map((dy, idx) => {
+            const y = 78 + dy;
+            const bend = st.stalled && dy < 8 ? -26 - idx * 4 : dy < 0 ? -14 : 6;
+            const dash = st.stalled && dy < 8 ? 'stroke-dasharray="5 5"' : '';
+            return `<path d="M 16 ${y} Q 155 ${y + bend} 355 ${y + (st.stalled && dy < 4 ? -12 : 4)}" fill="none" stroke="${flowColor}" stroke-width="2" ${dash} opacity="0.82"/>`;
+          })
+          .join('')}
+        <g transform="translate(182 80) rotate(${rot})">
+          <path d="M -78 6 C -55 -24, 15 -22, 82 2 C 25 12, -45 14, -78 6 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="2.5"/>
+          <circle cx="-26" cy="-2" r="4" fill="#facc15"/>
+        </g>
+        <line x1="182" y1="80" x2="182" y2="${Math.max(14, 80 - Math.max(8, Number(st.liftN) * 2.2))}" stroke="#16a34a" stroke-width="3.5" stroke-linecap="round"/>
+        <polygon points="182,${Math.max(10, 74 - Math.max(8, Number(st.liftN) * 2.2))} 176,${Math.max(20, 84 - Math.max(8, Number(st.liftN) * 2.2))} 188,${Math.max(20, 84 - Math.max(8, Number(st.liftN) * 2.2))}" fill="#16a34a"/>
+        <text x="192" y="28" font-size="11" font-weight="700" fill="#16a34a">LIFT ${st.liftN} N</text>
+        <rect x="242" y="10" width="124" height="22" rx="6" fill="${st.stalled ? '#fee2e2' : '#dcfce7'}"/>
+        <text x="304" y="25" text-anchor="middle" font-size="10.5" font-weight="700" fill="${st.stalled ? '#b91c1c' : '#15803d'}">
+          ${st.stalled ? '⚠ STALL! (>14° AoA)' : '✓ SMOOTH LAMINAR'}
+        </text>
+      </svg>`;
+  }
+
+  function renderControlSurfaceSvg() {
+    const ailLeft = ui.roll === 'right' ? '#16a34a' : ui.roll === 'left' ? '#dc2626' : '#94a3b8';
+    const ailRight = ui.roll === 'right' ? '#dc2626' : ui.roll === 'left' ? '#16a34a' : '#94a3b8';
+    const ailLeftTxt = ui.roll === 'right' ? 'DOWN' : ui.roll === 'left' ? 'UP' : '0°';
+    const ailRightTxt = ui.roll === 'right' ? 'UP' : ui.roll === 'left' ? 'DOWN' : '0°';
+    const elevClr = ui.pitch === 'climb' ? '#1d5fd6' : ui.pitch === 'dive' ? '#d94826' : '#94a3b8';
+    const rudClr = ui.yaw === 'center' ? '#94a3b8' : '#0f766e';
+    const bankDeg = ui.roll === 'right' ? 14 : ui.roll === 'left' ? -14 : 0;
+
+    return `
+      <svg viewBox="0 0 380 155" width="100%" height="155" class="mech-svg" aria-label="RC trainer control surfaces diagram">
+        <rect x="0" y="0" width="380" height="155" rx="10" class="mech-svg-bg" fill="#f8fafc"/>
+        <g transform="translate(190 78) rotate(${bankDeg * 0.4})">
+          <rect x="-12" y="-62" width="24" height="122" rx="10" fill="#1e293b"/>
+          <rect x="-128" y="-26" width="256" height="38" rx="8" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
+          <rect x="-118" y="4" width="72" height="10" rx="3" fill="${ailLeft}"/>
+          <rect x="46" y="4" width="72" height="10" rx="3" fill="${ailRight}"/>
+          <text x="-82" y="-32" text-anchor="middle" font-size="10" font-weight="700" fill="${ailLeft}">L Aileron: ${ailLeftTxt}</text>
+          <text x="82" y="-32" text-anchor="middle" font-size="10" font-weight="700" fill="${ailRight}">R Aileron: ${ailRightTxt}</text>
+          <rect x="-56" y="40" width="112" height="16" rx="4" fill="#93c5fd" stroke="#1d5fd6" stroke-width="1.5"/>
+          <rect x="-52" y="50" width="104" height="8" rx="2" fill="${elevClr}"/>
+          <rect x="-4" y="34" width="8" height="28" rx="3" fill="${rudClr}"/>
+        </g>
+        <text x="14" y="22" font-size="10.5" font-weight="700" fill="#0f766e">Roll: ${ui.roll.toUpperCase()} · Pitch: ${ui.pitch.toUpperCase()} · Yaw: ${ui.yaw.toUpperCase()}</text>
+      </svg>`;
+  }
+
+  function renderStabilitySvg(st) {
+    const cgX = 72 + (st.cgCm / 38) * 240;
+    const cpX = 72 + (st.cpCm / 38) * 240;
+    const finH = ui.finSize === 'small' ? 18 : ui.finSize === 'medium' ? 32 : 44;
+
+    return `
+      <svg viewBox="0 0 380 155" width="100%" height="155" class="mech-svg" aria-label="Rocket CG vs CP stability diagram">
+        <rect x="0" y="0" width="380" height="155" rx="10" class="mech-svg-bg" fill="#f8fafc"/>
+        <polygon points="34,78 88,58 88,98" fill="#d94826"/>
+        <rect x="88" y="58" width="218" height="40" rx="4" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+        <polygon points="262,58 306,58 318,${58 - finH} 292,${58 - finH}" fill="#1e293b"/>
+        <polygon points="262,98 306,98 318,${98 + finH} 292,${98 + finH}" fill="#1e293b"/>
+        <rect x="306" y="66" width="14" height="24" rx="2" fill="#475569"/>
+        <circle cx="${cgX}" cy="78" r="10" fill="#facc15" stroke="#b45309" stroke-width="2.2"/>
+        <text x="${cgX}" y="44" text-anchor="middle" font-size="10.5" font-weight="800" fill="#b45309">CG (${st.cgCm.toFixed(1)}cm)</text>
+        <polygon points="${cpX},66 ${cpX + 10},78 ${cpX},90 ${cpX - 10},78" fill="#06b6d4" stroke="#0e7490" stroke-width="2"/>
+        <text x="${cpX}" y="122" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0e7490">CP (${st.cpCm.toFixed(1)}cm)</text>
+        <rect x="210" y="10" width="156" height="22" rx="6" fill="${st.isStable ? '#dcfce7' : st.isOver ? '#fef3c7' : '#fee2e2'}"/>
+        <text x="288" y="25" text-anchor="middle" font-size="10" font-weight="800" fill="${st.isStable ? '#15803d' : st.isOver ? '#b45309' : '#b91c1c'}">
+          ${st.isStable ? `✓ STABLE (${st.calibers} cal)` : st.isOver ? `⚠ OVERSTABLE (${st.calibers})` : `✖ SPIN RISK (${st.calibers} cal)`}
+        </text>
+      </svg>`;
+  }
+
+  function renderThrustSvg(st) {
+    const m = st.m;
+    const burnFrac = Math.min(0.45, m.burn / 4.2);
+    const burnX = Math.round(36 + burnFrac * 310);
+    const peakY = Math.max(24, 132 - Math.min(100, m.peakN * 2.2));
+    const apogeeY = 26;
+    return `
+      <svg viewBox="0 0 380 155" width="100%" height="155" class="mech-svg" aria-label="Rocket thrust curve and apogee chart">
+        <rect x="0" y="0" width="380" height="155" rx="10" class="mech-svg-bg" fill="#f8fafc"/>
+        <line x1="36" y1="134" x2="358" y2="134" stroke="#94a3b8" stroke-width="1.5"/>
+        <line x1="36" y1="16" x2="36" y2="134" stroke="#94a3b8" stroke-width="1.5"/>
+        <path d="M 36 134 L ${Math.round((36 + burnX) / 2)} ${peakY} L ${burnX} 112 L ${burnX + 12} 134" fill="rgba(217,72,38,0.18)" stroke="#d94826" stroke-width="2.5"/>
+        <path d="M 36 134 Q 165 ${apogeeY} 245 ${apogeeY} T 355 104" fill="none" stroke="#0284c7" stroke-width="2.8"/>
+        <circle cx="${burnX}" cy="96" r="4.5" fill="#d94826"/>
+        <text x="${burnX + 6}" y="94" font-size="9.5" font-weight="700" fill="#d94826">Burnout (${m.burn}s)</text>
+        <circle cx="245" cy="${apogeeY}" r="5.5" fill="#16a34a"/>
+        <text x="245" y="18" text-anchor="middle" font-size="10.5" font-weight="800" fill="#15803d">Apogee ${st.apogee}m · Chute!</text>
+        <text x="44" y="28" font-size="10" font-weight="700" fill="#d94826">Peak: ${m.peakN} N (${m.impulse})</text>
+      </svg>`;
+  }
+
+  function updateBodyOnly() {
+    const st = computeAeroState();
+    const body = document.getElementById(`${containerId}-panel`);
+    if (!body) return;
+
+    if (ui.tab === 'airfoil') {
+      body.innerHTML = `
+        <div class="aero-lab-split">
+          <div>
+            ${renderAirfoilSvg(st)}
+            <div class="exp-readout" style="margin-top:8px;">
+              <span>Lift-to-Drag Ratio: <strong>${st.ldRatio}</strong></span>
+              <span>Upward Lift: <strong>${st.liftN} N</strong></span>
+              <span>State: <strong>${st.stalled ? 'STALL!' : 'FLYING'}</strong></span>
+            </div>
+          </div>
+          <div class="aero-controls-col">
+            <div class="exp-pill" style="--ep-c:#0284c7;--ep-bg:#e0f2fe;">NASA Aeronautics · Airfoil Lab</div>
+            <label class="aero-slider-lbl">Angle of Attack (AoA): <strong id="aero-aoa-val">${ui.aoa}°</strong>
+              <input type="range" min="-5" max="22" value="${ui.aoa}" id="aero-aoa-rng" />
+            </label>
+            <label class="aero-slider-lbl">Wind Tunnel Airspeed: <strong id="aero-wind-val">${ui.wind} m/s</strong>
+              <input type="range" min="6" max="24" value="${ui.wind}" id="aero-wind-rng" />
+            </label>
+            <div style="font-size:11.5px;color:var(--ink-secondary);line-height:1.45;">
+              Tip: Tilt past <strong>+14°</strong> to trigger sudden airflow separation &amp; wing stall!
+            </div>
+            <button type="button" class="btn btn-sm btn-primary" data-aero-launch="chuck-glider-forces">Open 4 Forces Glider 3D →</button>
+          </div>
+        </div>
+      `;
+    } else if (ui.tab === 'controls') {
+      body.innerHTML = `
+        <div class="aero-lab-split">
+          <div>
+            ${renderControlSurfaceSvg()}
+            <div class="exp-readout" style="margin-top:8px;">
+              <span>Roll: <strong>${ui.roll.toUpperCase()}</strong></span>
+              <span>Pitch: <strong>${ui.pitch.toUpperCase()}</strong></span>
+              <span>Yaw: <strong>${ui.yaw.toUpperCase()}</strong></span>
+            </div>
+          </div>
+          <div class="aero-controls-col">
+            <div class="exp-pill" style="--ep-c:#0f766e;--ep-bg:#e9f6f4;">Flite Test FT-Tiny Trainer · Force Test</div>
+            <div class="exp-toggles">
+              <span class="filter-group-lbl" style="width:46px;">Roll:</span>
+              ${['left', 'level', 'right'].map((v) => `<button type="button" class="exp-tab ${ui.roll === v ? 'active' : ''}" data-rc-roll="${v}">${v}</button>`).join('')}
+            </div>
+            <div class="exp-toggles">
+              <span class="filter-group-lbl" style="width:46px;">Pitch:</span>
+              ${['climb', 'cruise', 'dive'].map((v) => `<button type="button" class="exp-tab ${ui.pitch === v ? 'active' : ''}" data-rc-pitch="${v}">${v}</button>`).join('')}
+            </div>
+            <div class="exp-toggles">
+              <span class="filter-group-lbl" style="width:46px;">Yaw:</span>
+              ${['left', 'center', 'right'].map((v) => `<button type="button" class="exp-tab ${ui.yaw === v ? 'active' : ''}" data-rc-yaw="${v}">${v}</button>`).join('')}
+            </div>
+            <button type="button" class="btn btn-sm btn-primary" data-aero-launch="ft-tiny-trainer-rc">Open FT-Tiny Trainer 3D →</button>
+          </div>
+        </div>
+      `;
+    } else if (ui.tab === 'stability') {
+      body.innerHTML = `
+        <div class="aero-lab-split">
+          <div>
+            ${renderStabilitySvg(st)}
+            <div class="exp-readout" style="margin-top:8px;">
+              <span>CG: <strong>${st.cgCm.toFixed(1)} cm</strong></span>
+              <span>CP: <strong>${st.cpCm.toFixed(1)} cm</strong></span>
+              <span>Margin: <strong>${st.calibers} cal</strong></span>
+            </div>
+          </div>
+          <div class="aero-controls-col">
+            <div class="exp-pill" style="--ep-c:#d94826;--ep-bg:#fdf0ec;">NAR CG vs. CP Stability Rule</div>
+            <label class="aero-slider-lbl">Nose Clay Mass: <strong id="aero-nose-val">${ui.noseMass} g</strong>
+              <input type="range" min="0" max="30" value="${ui.noseMass}" id="aero-nose-rng" />
+            </label>
+            <div class="exp-toggles">
+              <span class="filter-group-lbl">Fin Span:</span>
+              ${['small', 'medium', 'swept'].map((f) => `<button type="button" class="exp-tab ${ui.finSize === f ? 'active' : ''}" data-fin-size="${f}">${f}</button>`).join('')}
+            </div>
+            <div style="font-size:11.5px;color:var(--ink-secondary);line-height:1.45;">
+              Goal: Keep Gold <strong>CG</strong> 1.0–2.5 diameters ahead of Cyan <strong>CP</strong> before string-swing test!
+            </div>
+            <button type="button" class="btn btn-sm btn-primary" data-aero-launch="rocket-stability-cg-cp">Open Rocket Stability 3D →</button>
+          </div>
+        </div>
+      `;
+    } else {
+      body.innerHTML = `
+        <div class="aero-lab-split">
+          <div>
+            ${renderThrustSvg(st)}
+            <div class="exp-readout" style="margin-top:8px;">
+              <span>Impulse: <strong>${st.m.impulse}</strong></span>
+              <span>Apogee: <strong>${st.apogee} m</strong></span>
+              <span>Delay: <strong>${st.m.delay}</strong></span>
+            </div>
+          </div>
+          <div class="aero-controls-col">
+            <div class="exp-pill" style="--ep-c:#7c3aed;--ep-bg:#f5f3ff;">OpenRocket Impulse &amp; Drag Curves</div>
+            <div class="exp-toggles">
+              ${Object.keys(MOTORS).map((k) => `<button type="button" class="exp-tab ${ui.motor === k ? 'active' : ''}" data-motor-sel="${k}">${MOTORS[k].label}</button>`).join('')}
+            </div>
+            <div class="exp-toggles">
+              <span class="filter-group-lbl">Nose Cone:</span>
+              <button type="button" class="exp-tab ${ui.noseShape === 'ogive' ? 'active' : ''}" data-nose-shape="ogive">Ogive (Cd 0.42)</button>
+              <button type="button" class="exp-tab ${ui.noseShape === 'conical' ? 'active' : ''}" data-nose-shape="conical">Conical (Cd 0.60)</button>
+            </div>
+            <button type="button" class="btn btn-sm btn-primary" data-aero-launch="${ui.motor === 'WATER' ? 'water-bottle-rocket' : 'esp32-rocket-avionics'}">Open Rocket Avionics 3D →</button>
+          </div>
+        </div>
+      `;
+    }
+
+    body.querySelector('#aero-aoa-rng')?.addEventListener('input', (e) => {
+      ui.aoa = Number(e.target.value);
+      const nextSt = computeAeroState();
+      const svgHost = body.querySelector('.aero-lab-split > div:first-child');
+      if (svgHost) {
+        svgHost.innerHTML = `${renderAirfoilSvg(nextSt)}<div class="exp-readout" style="margin-top:8px;"><span>Lift-to-Drag Ratio: <strong>${nextSt.ldRatio}</strong></span><span>Upward Lift: <strong>${nextSt.liftN} N</strong></span><span>State: <strong>${nextSt.stalled ? 'STALL!' : 'FLYING'}</strong></span></div>`;
+      }
+      const lbl = document.getElementById('aero-aoa-val');
+      if (lbl) lbl.textContent = `${ui.aoa}°`;
+    });
+
+    body.querySelector('#aero-wind-rng')?.addEventListener('input', (e) => {
+      ui.wind = Number(e.target.value);
+      const nextSt = computeAeroState();
+      const svgHost = body.querySelector('.aero-lab-split > div:first-child');
+      if (svgHost) {
+        svgHost.innerHTML = `${renderAirfoilSvg(nextSt)}<div class="exp-readout" style="margin-top:8px;"><span>Lift-to-Drag Ratio: <strong>${nextSt.ldRatio}</strong></span><span>Upward Lift: <strong>${nextSt.liftN} N</strong></span><span>State: <strong>${nextSt.stalled ? 'STALL!' : 'FLYING'}</strong></span></div>`;
+      }
+      const lbl = document.getElementById('aero-wind-val');
+      if (lbl) lbl.textContent = `${ui.wind} m/s`;
+    });
+
+    body.querySelector('#aero-nose-rng')?.addEventListener('input', (e) => {
+      ui.noseMass = Number(e.target.value);
+      const nextSt = computeAeroState();
+      const svgHost = body.querySelector('.aero-lab-split > div:first-child');
+      if (svgHost) {
+        svgHost.innerHTML = `${renderStabilitySvg(nextSt)}<div class="exp-readout" style="margin-top:8px;"><span>CG: <strong>${nextSt.cgCm.toFixed(1)} cm</strong></span><span>CP: <strong>${nextSt.cpCm.toFixed(1)} cm</strong></span><span>Margin: <strong>${nextSt.calibers} cal</strong></span></div>`;
+      }
+      const lbl = document.getElementById('aero-nose-val');
+      if (lbl) lbl.textContent = `${ui.noseMass} g`;
+    });
+
+    body.querySelectorAll('[data-rc-roll]').forEach((b) => b.addEventListener('click', () => { ui.roll = b.dataset.rcRoll; updateBodyOnly(); }));
+    body.querySelectorAll('[data-rc-pitch]').forEach((b) => b.addEventListener('click', () => { ui.pitch = b.dataset.rcPitch; updateBodyOnly(); }));
+    body.querySelectorAll('[data-rc-yaw]').forEach((b) => b.addEventListener('click', () => { ui.yaw = b.dataset.rcYaw; updateBodyOnly(); }));
+    body.querySelectorAll('[data-fin-size]').forEach((b) => b.addEventListener('click', () => { ui.finSize = b.dataset.finSize; updateBodyOnly(); }));
+    body.querySelectorAll('[data-motor-sel]').forEach((b) => b.addEventListener('click', () => { ui.motor = b.dataset.motorSel; updateBodyOnly(); }));
+    body.querySelectorAll('[data-nose-shape]').forEach((b) => b.addEventListener('click', () => { ui.noseShape = b.dataset.noseShape; updateBodyOnly(); }));
+    body.querySelectorAll('[data-aero-launch]').forEach((b) => b.addEventListener('click', () => onLaunchProject?.(b.dataset.aeroLaunch)));
+  }
+
+  function draw() {
+    root.innerHTML = `
+      <section class="l1-mechanics-wrap aero-lab-wrap">
+        <div class="l1-header-row">
+          <div>
+            <span class="domain-tag aero" style="margin-bottom:6px;">Flite Test FT-STEM · NASA Glenn/JPL · OpenRocket · NAR</span>
+            <h3>🚀 Interactive Aero &amp; Rocketry Discovery Studio</h3>
+            <p>Test airfoil stall angles, 3-axis RC control surfaces, rocket CG vs. CP stability, and solid/water thrust curves interactively!</p>
+          </div>
+          <div class="exp-toggles">
+            <button type="button" class="exp-tab ${ui.tab === 'airfoil' ? 'active' : ''}" data-aero-tab="airfoil">🌬️ Airfoil Lab</button>
+            <button type="button" class="exp-tab ${ui.tab === 'controls' ? 'active' : ''}" data-aero-tab="controls">🛩️ RC Surfaces</button>
+            <button type="button" class="exp-tab ${ui.tab === 'stability' ? 'active' : ''}" data-aero-tab="stability">🎯 CG vs. CP</button>
+            <button type="button" class="exp-tab ${ui.tab === 'thrust' ? 'active' : ''}" data-aero-tab="thrust">🚀 Thrust &amp; Apogee</button>
+          </div>
+        </div>
+        <div id="${containerId}-panel" class="exp-card" style="background:var(--surface);"></div>
+      </section>
+    `;
+    root.querySelectorAll('[data-aero-tab]').forEach((b) => {
+      b.addEventListener('click', () => {
+        ui.tab = b.dataset.aeroTab;
+        draw();
+      });
+    });
+    updateBodyOnly();
+  }
+
+  draw();
+}
+
+export function renderAeroSyllabusPanel(containerId, onLaunchProject) {
+  const root = document.getElementById(containerId);
+  if (!root) return;
+
+  const AERO_DONE_KEY = 'stemcraft_aero_syllabus_done_v1';
+  let doneSet = new Set();
+  try {
+    doneSet = new Set(JSON.parse(localStorage.getItem(AERO_DONE_KEY) || '[]'));
+  } catch {
+    doneSet = new Set();
+  }
+
+  const ui = { age: 'all', q: '' };
+
+  function draw() {
+    const query = ui.q.trim().toLowerCase();
+    const rows = AERO_SYLLABUS_MODULES.filter((m) => {
+      const ageOk = ui.age === 'all' || m.ageGroup === ui.age;
+      const qOk =
+        !query ||
+        m.title.toLowerCase().includes(query) ||
+        m.reference.toLowerCase().includes(query) ||
+        m.platform.toLowerCase().includes(query) ||
+        m.focus.toLowerCase().includes(query);
+      return ageOk && qOk;
+    });
+
+    const doneCount = doneSet.size;
+    const pct = Math.round((doneCount / AERO_SYLLABUS_MODULES.length) * 100);
+
+    root.innerHTML = `
+      <div class="syllabus-panel" id="aero-syllabus" style="margin-top:26px;">
+        <div class="syllabus-header">
+          <div>
+            <span class="domain-tag aero" style="margin-bottom:6px;">12-Module K–12 Flight &amp; Rocketry Roadmap</span>
+            <h3>Aero-Modeling &amp; Rocketry Progression (Ages 7–17)</h3>
+          </div>
+          <div class="syllabus-progress-wrap">
+            <div class="syllabus-progress-text">
+              <span>Flight Mastery</span>
+              <span>${doneCount} / ${AERO_SYLLABUS_MODULES.length} (${pct}%)</span>
+            </div>
+            <div class="syllabus-bar"><div class="syllabus-bar-fill" style="width:${pct}%;background:var(--aero);"></div></div>
+          </div>
+        </div>
+
+        <div class="syllabus-controls">
+          <input type="search" class="syllabus-search" id="${containerId}-search" placeholder="Search airfoil, Flite Test, NASA, CG vs CP, OpenRocket, ESP32…" value="${esc(ui.q)}" />
+          <div class="filter-bar">
+            ${[
+              ['all', 'All (12)'],
+              ['7–10 yrs', '7–10 yrs · Beginner'],
+              ['11–13 yrs', '11–13 yrs · Intermediate'],
+              ['14–17 yrs', '14–17 yrs · Advanced'],
+            ]
+              .map(([val, lbl]) => `<button type="button" class="filter-pill ${ui.age === val ? 'active' : ''}" data-aerosyl-age="${esc(val)}">${esc(lbl)}</button>`)
+              .join('')}
+          </div>
+        </div>
+
+        <div class="syllabus-table-wrap">
+          <table class="syllabus-table">
+            <thead>
+              <tr>
+                <th style="width:42px;">Done</th>
+                <th style="width:58px;">Code</th>
+                <th>Age Track</th>
+                <th>Module &amp; STEM Focus</th>
+                <th>Source &amp; Safety Gate</th>
+                <th style="width:110px;">3D Lab</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows
+                .map((m) => {
+                  const done = doneSet.has(m.id);
+                  return `
+                    <tr class="${done ? 'completed-row' : ''}">
+                      <td><input type="checkbox" class="syllabus-check" data-aerosyl-done="${esc(m.id)}" ${done ? 'checked' : ''} aria-label="Mark ${esc(m.title)} done" /></td>
+                      <td><span class="cls-badge">${esc(m.num)}</span></td>
+                      <td><span class="age-pill">${esc(m.ageGroup)}</span></td>
+                      <td><strong>${esc(m.title)}</strong><div style="font-size:11.5px;color:var(--ink-secondary);margin-top:2px;">${esc(m.focus)}</div></td>
+                      <td>
+                        <div style="font-size:11.5px;font-weight:600;color:var(--ink);">${esc(m.reference)}</div>
+                        <span class="cat-pill" style="margin-top:3px;display:inline-block;">${esc(m.safety)}</span>
+                      </td>
+                      <td><button type="button" class="btn btn-sm" data-aerosyl-launch="${esc(m.launchId)}">Open 3D →</button></td>
+                    </tr>`;
+                })
+                .join('')}
+              ${rows.length === 0 ? `<tr><td colspan="6" style="text-align:center;color:var(--ink-muted);padding:24px;">No Aero modules match your filter.</td></tr>` : ''}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    root.querySelector(`#${containerId}-search`)?.addEventListener('input', (e) => {
+      ui.q = e.target.value;
+      draw();
+      const inp = document.getElementById(`${containerId}-search`);
+      if (inp) {
+        inp.focus();
+        inp.setSelectionRange(inp.value.length, inp.value.length);
+      }
+    });
+
+    root.querySelectorAll('[data-aerosyl-age]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ui.age = btn.dataset.aerosylAge;
+        draw();
+      });
+    });
+
+    root.querySelectorAll('[data-aerosyl-done]').forEach((cb) => {
+      cb.addEventListener('change', () => {
+        if (cb.checked) doneSet.add(cb.dataset.aerosylDone);
+        else doneSet.delete(cb.dataset.aerosylDone);
+        try {
+          localStorage.setItem(AERO_DONE_KEY, JSON.stringify([...doneSet]));
+        } catch {
+          // ignore
+        }
+        draw();
+      });
+    });
+
+    root.querySelectorAll('[data-aerosyl-launch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        onLaunchProject?.(btn.dataset.aerosylLaunch);
       });
     });
   }

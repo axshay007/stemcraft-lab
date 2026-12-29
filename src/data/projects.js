@@ -1,6 +1,7 @@
 import { WORKBOOK_PROJECTS } from './workbookProjects.js';
 import { MECHANICS_PROJECTS } from './mechanicsModules.js';
 import { AI_CURATED_PROJECTS } from './aiModules.js';
+import { AERO_PROJECTS } from './aeroModules.js';
 
 export const AGE_GROUPS = ['7–10 yrs', '11–13 yrs', '14–17 yrs'];
 export const SKILL_LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
@@ -1173,16 +1174,17 @@ export const PROJECTS = [
   ...WORKBOOK_PROJECTS,
   ...MECHANICS_PROJECTS,
   ...AI_CURATED_PROJECTS,
+  ...AERO_PROJECTS,
   ...BASE_PROJECTS.slice(1),
 ];
 
 export const PROMPT_SUGGESTIONS = [
   'Navigation rover',
+  '2-Liter water bottle rocket',
+  'FT-Tiny Trainer RC control surfaces',
+  'Rocket CG vs CP stability',
+  'ESP32 rocket avionics apogee latch',
   'PictoBlox emotion detector',
-  'Teachable machine pose game',
   'Seesaw lever & fulcrum',
-  'Hugging Face Gemini neural hub',
-  'Dual-sonar obstacle car',
-  'OpenCV image classifier',
   'Dual-axis solar tracker',
 ];

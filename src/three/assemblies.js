@@ -2338,8 +2338,509 @@ function buildNeuralNet3D(ctx) {
   };
 }
 
+/* ==================== 23. AERO: 2-LITER WATER BOTTLE ROCKET ==================== */
+function buildWaterRocket(ctx) {
+  // PVC H-Frame Launch Pad + Steel Guide Rod + Pump Hose
+  const pad = new THREE.Group();
+  const pvcMat = mat(0xe2e8f0, { roughness: 0.36 });
+  const redJoinMat = mat(0xd94826, { roughness: 0.34, clearcoat: 0.35 });
+  const railL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.2, 16), pvcMat);
+  railL.rotation.x = Math.PI / 2;
+  railL.position.set(-0.75, 0.1, 0);
+  const railR = railL.clone();
+  railR.position.set(0.75, 0.1, 0);
+  const cross = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.5, 16), pvcMat);
+  cross.rotation.z = Math.PI / 2;
+  cross.position.set(0, 0.1, 0);
+  const hub = new THREE.Mesh(createRoundedPlateGeo(0.55, 0.55, 0.24, 0.08, 0.015), redJoinMat);
+  hub.position.set(0, 0.16, 0);
+  const guideRod = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 2.8, 12), mat(0x94a3b8, { metalness: 0.8, roughness: 0.22 }));
+  guideRod.position.set(0.58, 1.48, 0);
+  pad.add(railL, railR, cross, hub, guideRod);
+  registerPart(ctx, 'pad', 'PVC Launch Pad & Guide Rod', 'H-frame stabilizer keeps water rocket vertical at liftoff', pad, [0, -0.45, 0], [0.95, 0.32, 0.9]);
+
+  // Rubber O-Ring Release Nozzle
+  const nozzle = new THREE.Group();
+  nozzle.position.set(0, 0.42, 0);
+  const rubber = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.28, 22), mat(0x1f2937, { roughness: 0.55 }));
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.045, 12, 24), mat(0xfacc15, { roughness: 0.35 }));
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = -0.04;
+  nozzle.add(rubber, collar);
+  registerPart(ctx, 'nozzle', 'Quick-Release Rubber Nozzle', 'Seals 60 PSI compressed air until pull-cord release', nozzle, [0, -0.15, 0], [-0.55, 0.45, 0.3]);
+
+  // 2L Clear PET Bottle Body + Internal Blue Water Column
+  const bottle = new THREE.Group();
+  bottle.position.set(0, 1.5, 0);
+  const petMat = mat(0xe0f2fe, { transparent: true, opacity: 0.38, roughness: 0.1, clearcoat: 0.9 });
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.45, 28), petMat);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.42, 0.38, 28), petMat);
+  neck.position.y = -0.9;
+  const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), petMat);
+  shoulder.position.y = 0.72;
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.62, 24), mat(0x0284c7, { transparent: true, opacity: 0.72, roughness: 0.15 }));
+  water.position.y = -0.35;
+  bottle.add(cyl, neck, shoulder, water);
+  registerPart(ctx, 'bottle', '2-Liter PET Bottle & Water Propellant', '1/3 water fill + 2/3 compressed air creates maximum thrust', bottle, [0, 0.45, 0], [0.75, 1.55, 0]);
+
+  // 4x Swept Coroplast Fins
+  const fins = new THREE.Group();
+  fins.position.set(0, 0.95, 0);
+  const finShape = new THREE.Shape();
+  finShape.moveTo(0, -0.35);
+  finShape.lineTo(0.48, -0.45);
+  finShape.lineTo(0.42, 0.05);
+  finShape.lineTo(0, 0.35);
+  finShape.closePath();
+  const finGeo = new THREE.ExtrudeGeometry(finShape, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008 });
+  finGeo.center();
+  for (let i = 0; i < 4; i++) {
+    const fg = new THREE.Group();
+    fg.rotation.y = (i * Math.PI) / 2;
+    const f = new THREE.Mesh(finGeo, mat(0x38bdf8, { roughness: 0.3, clearcoat: 0.35 }));
+    f.position.set(0.62, 0, 0);
+    fg.add(f);
+    fins.add(fg);
+  }
+  registerPart(ctx, 'fins', '4× Coroplast Stability Fins', 'Keeps center of pressure behind center of gravity', fins, [0.55, 0.1, 0], [0.95, 0.85, 0.4]);
+
+  // Nose Cone + Clay Balance
+  const nose = new THREE.Group();
+  nose.position.set(0, 2.72, 0);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.43, 0.95, 28), mat(0xf59e0b, { roughness: 0.28, clearcoat: 0.4 }));
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 16), mat(0xd94826, { roughness: 0.35 }));
+  tip.position.y = 0.44;
+  nose.add(cone, tip);
+  registerPart(ctx, 'nosecone', 'Aerodynamic Nose Cone + Clay', 'Reduces air drag & pulls CG safely toward the tip', nose, [0, 1.05, 0], [0, 3.35, 0]);
+
+  // Animated water jet spray cone
+  const jetMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
+  const jet = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.85, 20, 1, true), jetMat);
+  jet.position.set(0, 0.2, 0);
+  ctx.envGroup.add(jet);
+
+  // Air hose wire
+  addWire(ctx, 'wr-1', [0.05, 0.16, 0.15], [0, 0.42, 0], '#0284c7', 0.12);
+  addWire(ctx, 'wr-2', [0, 0.42, 0], [0, 1.15, 0], '#0d9488', 0.08);
+  addWire(ctx, 'wr-3', [0.55, 0.95, 0], [0, 2.5, 0], '#d97706', 0.18);
+
+  ctx.updateSim = (t) => {
+    const cycle = t % 5.0;
+    const isThrust = cycle >= 1.5 && cycle < 3.2;
+    const lift = isThrust ? Math.sin(((cycle - 1.5) / 1.7) * Math.PI) * 0.65 : 0;
+    [bottle, fins, nose, nozzle].forEach((g) => {
+      g.position.y = g.userData.basePos.y + lift;
+    });
+    jet.visible = isThrust;
+    jet.position.y = 0.2 + lift * 0.6;
+    jet.scale.setScalar(0.85 + Math.sin(t * 28) * 0.18);
+    water.scale.y = isThrust ? Math.max(0.2, 1 - (cycle - 1.5) / 2.0) : 1;
+    const psi = cycle < 1.5 ? Math.round((cycle / 1.5) * 58) : isThrust ? Math.max(8, Math.round(58 - (cycle - 1.5) * 30)) : 0;
+    return [
+      { label: 'Pressure', value: `${psi} PSI` },
+      { label: 'Water Fill', value: '33% OPTIMAL' },
+      { label: 'Phase', value: cycle < 1.5 ? 'PRESSURIZING' : isThrust ? 'JET THRUST!' : 'COAST/RECOVERY' },
+      { label: 'Est Apogee', value: '34 m' },
+    ];
+  };
+}
+
+/* ==================== 24. AERO: FOUR FORCES GLIDER & RUBBER FLYER ==================== */
+function buildChuckGlider(ctx) {
+  const isProp = ctx.config?.variant === 'rubber-prop';
+
+  const fuselage = new THREE.Group();
+  fuselage.position.set(0, 1.35, 0);
+  const body = new THREE.Mesh(createRoundedPlateGeo(3.2, 0.22, 0.34, 0.08, 0.015), mat(isProp ? 0xd97706 : 0x1d5fd6, { roughness: 0.35, clearcoat: 0.35 }));
+  fuselage.add(body);
+  registerPart(ctx, 'fuselage', isProp ? 'Balsa Motor Stick Fuselage' : 'Foamboard Glider Fuselage', 'Lightweight spine connecting wing, tail & nose balance', fuselage, [0, -0.35, 0], [0, 1.68, 0.2]);
+
+  // Dihedral Main Wing
+  const wing = new THREE.Group();
+  wing.position.set(0.22, 1.54, 0);
+  const wingMat = mat(0x38bdf8, { roughness: 0.3, clearcoat: 0.35 });
+  const wingL = new THREE.Mesh(createRoundedPlateGeo(0.95, 1.85, 0.06, 0.08, 0.012), wingMat);
+  wingL.position.set(0, 0.07, -0.9);
+  wingL.rotation.x = -0.1;
+  const wingR = new THREE.Mesh(createRoundedPlateGeo(0.95, 1.85, 0.06, 0.08, 0.012), wingMat);
+  wingR.position.set(0, 0.07, 0.9);
+  wingR.rotation.x = 0.1;
+  wing.add(wingL, wingR);
+  registerPart(ctx, 'wing', 'Dihedral High-Lift Main Wing', 'Generates upward Lift and self-levels against side tilt', wing, [0, 0.65, 0], [0.22, 1.9, 1.4]);
+
+  // Horizontal & Vertical Tail
+  const tail = new THREE.Group();
+  tail.position.set(-1.32, 1.46, 0);
+  const hStab = new THREE.Mesh(createRoundedPlateGeo(0.5, 1.35, 0.05, 0.06, 0.01), mat(0x1d5fd6, { roughness: 0.34 }));
+  const vFin = new THREE.Mesh(createRoundedPlateGeo(0.52, 0.05, 0.62, 0.06, 0.01), mat(0xd94826, { roughness: 0.34 }));
+  vFin.position.set(0.02, 0.3, 0);
+  tail.add(hStab, vFin);
+  registerPart(ctx, 'tail', 'Horizontal & Vertical Tail Stabilizers', 'Prevents nose pitch flips and keeps flight straight', tail, [-0.55, 0.35, 0], [-1.35, 2.05, 0]);
+
+  // Bendable Elevons
+  const elevons = new THREE.Group();
+  elevons.position.set(-1.58, 1.46, 0);
+  const elevL = new THREE.Mesh(createRoundedPlateGeo(0.16, 0.56, 0.04, 0.02, 0.008), mat(0xfacc15, { roughness: 0.3 }));
+  elevL.position.z = -0.36;
+  const elevR = elevL.clone();
+  elevR.position.z = 0.36;
+  elevons.add(elevL, elevR);
+  registerPart(ctx, 'elevons', 'Elevon Trim Tabs', 'Bend slightly upward (+3°) for smooth self-flaring glide', elevons, [-0.75, 0.25, 0], [-1.7, 1.72, 0.55]);
+
+  let propMesh = null;
+  if (isProp) {
+    const propG = new THREE.Group();
+    propG.position.set(1.66, 1.35, 0);
+    const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.24, 18), mat(0xd94826));
+    spinner.rotation.z = -Math.PI / 2;
+    const blade = new THREE.Mesh(createRoundedPlateGeo(0.04, 1.05, 0.14, 0.03, 0.008), mat(0xfacc15, { roughness: 0.28 }));
+    propG.add(spinner, blade);
+    propMesh = propG;
+    registerPart(ctx, 'propeller', '140mm Free-Flight Propeller', 'Driven by twisted rubber band torsion to create forward Thrust', propG, [0.7, 0, 0], [1.75, 1.9, 0]);
+
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.35, 14), mat(0xf59e0b, { roughness: 0.45 }));
+    band.rotation.z = Math.PI / 2;
+    band.position.set(0.25, 1.18, 0);
+    registerPart(ctx, 'rubberband', 'Twisted Elastic Rubber Motor', 'Stores 60–120 torsion twists as mechanical potential energy', band, [0, -0.55, 0], [0.25, 0.95, 0]);
+  } else {
+    const clay = new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 18), mat(0xf59e0b, { roughness: 0.45 }));
+    clay.position.set(1.56, 1.35, 0);
+    registerPart(ctx, 'noseweight', 'Nose Balance Clay (CG Trim)', 'Balances Center of Gravity at front 30% of wing chord', clay, [0.65, 0, 0], [1.65, 1.65, 0]);
+  }
+
+  // 4 Visual Force Arrows in envGroup (Lift=Blue Up, Weight=Red Down, Thrust=Green +X, Drag=Amber -X)
+  const makeArrow = (hex, dirVec, originVec, len = 0.85) => {
+    const arrow = new THREE.ArrowHelper(dirVec.normalize(), originVec, len, hex, 0.22, 0.14);
+    ctx.envGroup.add(arrow);
+    return arrow;
+  };
+  const liftArrow = makeArrow(0x2563eb, new THREE.Vector3(0, 1, 0), new THREE.Vector3(0.22, 1.65, 0), 0.95);
+  const weightArrow = makeArrow(0xdc2626, new THREE.Vector3(0, -1, 0), new THREE.Vector3(0.22, 1.15, 0), 0.85);
+  const thrustArrow = makeArrow(0x16a34a, new THREE.Vector3(1, 0, 0), new THREE.Vector3(1.65, 1.35, 0), 0.85);
+  const dragArrow = makeArrow(0xd97706, new THREE.Vector3(-1, 0, 0), new THREE.Vector3(-1.65, 1.35, 0), 0.72);
+
+  addWire(ctx, isProp ? 'rp-a' : 'cg-1', [1.5, 1.35, 0], [0.22, 1.54, 0], '#d97706', 0.22);
+  addWire(ctx, isProp ? 'rp-b' : 'cg-2', [0.22, 1.54, 0], [-1.32, 1.46, 0], '#0284c7', 0.2);
+
+  ctx.updateSim = (t, dt) => {
+    const pitch = Math.sin(t * 1.4) * 0.09;
+    const bob = Math.sin(t * 1.4) * 0.12;
+    [fuselage, wing, tail, elevons].forEach((g) => {
+      g.rotation.z = pitch;
+      g.position.y = g.userData.basePos.y + bob;
+    });
+    if (propMesh) propMesh.rotation.x += dt * 26;
+    elevL.rotation.z = Math.sin(t * 2.2) * 0.22;
+    elevR.rotation.z = elevL.rotation.z;
+    liftArrow.setLength(0.9 + Math.sin(t * 1.4) * 0.15, 0.22, 0.14);
+    thrustArrow.setLength(isProp ? 0.95 : 0.75 + Math.cos(t * 1.4) * 0.1, 0.22, 0.14);
+    dragArrow.position.x = -1.65;
+    weightArrow.position.y = 1.15 + bob;
+    liftArrow.position.y = 1.65 + bob;
+    return [
+      { label: 'Lift / Drag', value: '8.8 : 1' },
+      { label: 'Pitch AoA', value: `${(pitch * 57.3).toFixed(1)}°` },
+      { label: 'CG Target', value: '30% CHORD' },
+      { label: 'Mode', value: isProp ? 'PROP GLIDE' : '4 FORCES' },
+    ];
+  };
+}
+
+/* ==================== 25. AERO: FT-TINY TRAINER 3-AXIS RC & UAV ==================== */
+function buildRcTrainer(ctx) {
+  const isUav = ctx.config?.variant === 'uav';
+
+  // Main Airframe + High Wing
+  const airframe = new THREE.Group();
+  airframe.position.set(0, 1.45, 0);
+  const fuse = new THREE.Mesh(createRoundedPlateGeo(3.1, 0.42, 0.44, 0.08, 0.015), mat(isUav ? 0x1e293b : 0xf4f4f0, { roughness: 0.35, clearcoat: 0.35 }));
+  const stripe = new THREE.Mesh(createRoundedPlateGeo(2.8, 0.44, 0.1, 0.04, 0.008), mat(0x1d5fd6, { roughness: 0.3 }));
+  stripe.position.y = 0.08;
+  const wing = new THREE.Mesh(createRoundedPlateGeo(0.92, 3.6, 0.09, 0.08, 0.015), mat(0x38bdf8, { roughness: 0.28, clearcoat: 0.4 }));
+  wing.position.set(0.22, 0.28, 0);
+  const hStab = new THREE.Mesh(createRoundedPlateGeo(0.42, 1.35, 0.06, 0.05, 0.01), mat(0x38bdf8, { roughness: 0.3 }));
+  hStab.position.set(-1.32, 0.16, 0);
+  const vFin = new THREE.Mesh(createRoundedPlateGeo(0.45, 0.06, 0.56, 0.05, 0.01), mat(0x1d5fd6, { roughness: 0.3 }));
+  vFin.position.set(-1.32, 0.45, 0);
+  airframe.add(fuse, stripe, wing, hStab, vFin);
+  registerPart(ctx, 'airframe', isUav ? '1000mm Foamboard Fixed-Wing UAV' : 'FT-Tiny Trainer Foamboard Airframe', 'High-wing cambered foamboard trainer with balanced tail moment', airframe, [0, -0.35, 0], [0.2, 2.0, 1.6]);
+
+  // Hinged Left & Right Opposing Ailerons
+  const ailerons = new THREE.Group();
+  ailerons.position.set(-0.28, 1.73, 0);
+  const ailL = new THREE.Mesh(createRoundedPlateGeo(0.22, 0.85, 0.055, 0.02, 0.008), mat(0xd94826, { roughness: 0.28 }));
+  ailL.position.z = -1.15;
+  const ailR = ailL.clone();
+  ailR.position.z = 1.15;
+  ailerons.add(ailL, ailR);
+  registerPart(ctx, 'ailerons', 'Opposing Left & Right Ailerons (Roll)', 'Move in opposite directions to bank aircraft left or right', ailerons, [-0.4, 0.75, 0], [-0.35, 1.95, 1.25]);
+
+  // Hinged Elevator & Rudder
+  const tailcontrol = new THREE.Group();
+  tailcontrol.position.set(-1.56, 1.61, 0);
+  const elevator = new THREE.Mesh(createRoundedPlateGeo(0.18, 1.28, 0.05, 0.02, 0.008), mat(0xd94826, { roughness: 0.28 }));
+  const rudder = new THREE.Mesh(createRoundedPlateGeo(0.22, 0.055, 0.52, 0.02, 0.008), mat(0xfacc15, { roughness: 0.28 }));
+  rudder.position.set(0, 0.3, 0);
+  tailcontrol.add(elevator, rudder);
+  registerPart(ctx, 'tailcontrol', 'Elevator (Pitch) & Rudder (Yaw)', 'Elevator climbs/dives nose; rudder steers left/right heading', tailcontrol, [-0.75, 0.45, 0], [-1.72, 2.15, 0.3]);
+
+  // 3x SG90 Micro Servos
+  const servos = new THREE.Group();
+  const makeSg90 = (x, y, z) => {
+    const sg = new THREE.Group();
+    sg.position.set(x, y, z);
+    const box = new THREE.Mesh(createRoundedPlateGeo(0.24, 0.14, 0.26, 0.02, 0.006), mat(0x2563eb, { roughness: 0.3 }));
+    const horn = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.05), mat(0xf8fafc));
+    horn.position.y = 0.15;
+    sg.add(box, horn);
+    return sg;
+  };
+  servos.add(makeSg90(0.05, 1.66, 0), makeSg90(-0.65, 1.56, -0.14), makeSg90(-0.65, 1.56, 0.14));
+  registerPart(ctx, 'servos', '3× SG90 9g Micro Servos', 'Translates PWM pulses into pushrod deflections on all 3 axes', servos, [0, 0.95, 0.4], [-0.55, 1.95, -0.35]);
+
+  // Brushless Motor & Propeller
+  const prop = new THREE.Group();
+  prop.position.set(1.64, 1.45, 0);
+  const motorBell = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.24, 22), mat(0xd94826, { metalness: 0.72, roughness: 0.22 }));
+  motorBell.rotation.z = Math.PI / 2;
+  const blades = new THREE.Mesh(createRoundedPlateGeo(0.04, 1.18, 0.15, 0.03, 0.008), mat(0x18181b, { roughness: 0.25 }));
+  blades.position.x = 0.14;
+  prop.add(motorBell, blades);
+  registerPart(ctx, 'prop', 'Brushless Motor, Prop & ESC', 'Provides forward thrust & clean 5V BEC power to servos', prop, [0.85, 0, 0], [1.75, 2.0, 0]);
+
+  // Flight Controller / Receiver
+  const ctrl = createArduinoUno();
+  ctrl.scale.setScalar(0.55);
+  ctrl.position.set(0.45, 1.48, 0);
+  registerPart(ctx, 'controller', isUav ? 'PID Flight Controller & IMU' : 'Arduino / RC Mixer & LiPo', 'Computes stick mix or autonomous PID wing-level stabilization', ctrl, [0, 1.15, -0.45], [0.45, 1.9, -0.25]);
+
+  if (isUav) {
+    const gps = new THREE.Group();
+    gps.position.set(0.75, 1.88, 0);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.28, 12), mat(0x94a3b8, { metalness: 0.7 }));
+    const puck = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.08, 20), mat(0xf8fafc, { roughness: 0.25 }));
+    puck.position.y = 0.16;
+    gps.add(mast, puck);
+    registerPart(ctx, 'gps', 'NEO-6M GPS + Compass Mast', 'Feeds autonomous waypoint coordinates & magnetic heading', gps, [0.3, 0.8, 0], [0.75, 2.25, 0]);
+    addWire(ctx, 'uav-1', [0.75, 1.88, 0], [0.45, 1.48, 0], '#2563eb', 0.15);
+    addWire(ctx, 'uav-2', [0.45, 1.48, 0], [0.05, 1.66, 0], '#d97706', 0.12);
+    addWire(ctx, 'uav-3', [0.45, 1.48, 0], [1.55, 1.45, 0], '#dc2626', 0.18);
+  } else {
+    addWire(ctx, 'rc-1', [0.45, 1.48, 0], [0.05, 1.66, 0], '#ea580c', 0.15);
+    addWire(ctx, 'rc-2', [0.45, 1.48, 0], [-0.65, 1.56, 0.14], '#2563eb', 0.15);
+    addWire(ctx, 'rc-3', [0.45, 1.48, 0], [1.55, 1.45, 0], '#0d9488', 0.18);
+  }
+
+  ctx.updateSim = (t, dt) => {
+    blades.rotation.x += dt * 36;
+    const phase = Math.floor(t / 2.2) % 3;
+    const wave = Math.sin(t * 2.8);
+    // Roll (opposing ailerons), Pitch (elevator), Yaw (rudder)
+    const rollAng = phase === 0 ? wave * 0.38 : 0;
+    const pitchAng = phase === 1 ? wave * 0.34 : 0;
+    const yawAng = phase === 2 ? wave * 0.34 : 0;
+
+    ailL.rotation.z = rollAng;
+    ailR.rotation.z = -rollAng;
+    elevator.rotation.z = pitchAng;
+    rudder.rotation.y = yawAng;
+
+    airframe.rotation.x = rollAng * 0.45;
+    airframe.rotation.z = -pitchAng * 0.25;
+    airframe.rotation.y = yawAng * 0.25;
+
+    return [
+      { label: 'Active Axis', value: phase === 0 ? 'ROLL (Ailerons)' : phase === 1 ? 'PITCH (Elevator)' : 'YAW (Rudder)' },
+      { label: 'Deflection', value: `${Math.round(wave * 22)}°` },
+      { label: 'Prop RPM', value: '8,400' },
+      { label: 'Mode', value: isUav ? 'PID AUTO' : 'FT FORCE TEST' },
+    ];
+  };
+}
+
+/* ==================== 26. AERO: MODEL ROCKET CG vs CP & PHASES ==================== */
+function buildModelRocket(ctx) {
+  const isOpen = ctx.config?.variant === 'openrocket';
+
+  // Body Tube + Launch Rod + CG (Gold) & CP (Cyan) Stability Markers
+  const body = new THREE.Group();
+  body.position.set(0, 1.45, 0);
+  const tube = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.32, 0.32, 1.95, 28),
+    mat(0xf8fafc, { roughness: 0.28, clearcoat: 0.45, transparent: true, opacity: 0.88 })
+  );
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.325, 0.325, 0.28, 28), mat(0xd94826, { roughness: 0.3 }));
+  band.position.y = 0.55;
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 3.2, 10), mat(0x64748b, { metalness: 0.8 }));
+  rod.position.set(0.45, -0.1, 0);
+  // CG marker (Gold) ahead of CP marker (Cyan)
+  const cgOrb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 18), mat(0xfacc15, { emissive: 0xf59e0b, emissiveIntensity: 0.9 }));
+  cgOrb.position.set(0, 0.28, 0.36);
+  const cpOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), mat(0x06b6d4, { emissive: 0x06b6d4, emissiveIntensity: 0.9 }));
+  cpOrb.position.set(0, -0.35, 0.36);
+  body.add(tube, band, rod, cgOrb, cpOrb);
+  registerPart(ctx, 'body', 'Airframe Tube + CG (Gold) / CP (Cyan)', 'CG stays 1.5 diameters ahead of CP for rock-steady ascent', body, [0, 0, 0], [0.52, 1.75, 0.4]);
+
+  // Nose Cone (Ogive vs Conical)
+  const nose = new THREE.Group();
+  nose.position.set(0, 2.78, 0);
+  const noseGeo = isOpen ? new THREE.SphereGeometry(0.32, 26, 20, 0, Math.PI * 2, 0, Math.PI / 2) : new THREE.ConeGeometry(0.32, 0.78, 28);
+  const noseMesh = new THREE.Mesh(noseGeo, mat(0xd94826, { roughness: 0.26, clearcoat: 0.5 }));
+  if (isOpen) noseMesh.scale.set(1, 2.2, 1);
+  nose.add(noseMesh);
+  registerPart(ctx, 'nose', isOpen ? 'Tangent-Ogive Nose Cone (Cd 0.42)' : 'Aerodynamic Nose Cone', 'Separates at apogee to release the recovery parachute', nose, [0, 0.95, 0], [0, 3.35, 0]);
+
+  // Swept Fins (x3)
+  const fins = new THREE.Group();
+  fins.position.set(0, 0.72, 0);
+  const fs = new THREE.Shape();
+  fs.moveTo(0, -0.25);
+  fs.lineTo(0.45, -0.36);
+  fs.lineTo(0.32, 0.14);
+  fs.lineTo(0, 0.32);
+  fs.closePath();
+  const fGeo = new THREE.ExtrudeGeometry(fs, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008 });
+  fGeo.center();
+  for (let i = 0; i < 3; i++) {
+    const fg = new THREE.Group();
+    fg.rotation.y = (i * 2 * Math.PI) / 3;
+    const f = new THREE.Mesh(fGeo, mat(0x1e293b, { roughness: 0.35 }));
+    f.position.set(0.5, 0, 0);
+    fg.add(f);
+    fins.add(fg);
+  }
+  registerPart(ctx, 'fins', '3× Swept Aerodynamic Fins', 'Shifts aerodynamic Center of Pressure (CP) safely aft', fins, [0.55, -0.2, 0], [0.85, 0.65, 0]);
+
+  // Recovery Parachute & Wadding Bay
+  const recovery = new THREE.Group();
+  recovery.position.set(0, 2.15, 0);
+  const chute = new THREE.Mesh(new THREE.SphereGeometry(0.52, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xf59e0b, { side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+  chute.scale.setScalar(0.28);
+  recovery.add(chute);
+  registerPart(ctx, 'recovery', 'Parachute & Flameproof Wadding', 'Deploys at apogee to keep landing below 4.5 m/s', recovery, [-0.65, 0.55, 0.4], [-0.45, 2.45, 0.3]);
+
+  // Solid Motor Mount + Exhaust Flame
+  const motor = new THREE.Group();
+  motor.position.set(0, 0.46, 0);
+  const casing = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.5, 20), mat(0x475569, { metalness: 0.65, roughness: 0.25 }));
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.72, 16), mat(0xf97316, { emissive: 0xf97316, emissiveIntensity: 1.6 }));
+  flame.rotation.x = Math.PI;
+  flame.position.y = -0.58;
+  motor.add(casing, flame);
+  registerPart(ctx, 'motor', isOpen ? 'C6-5 / D12-5 Solid Motor Mount' : 'A8-3 / B6-4 Motor Mount', 'Provides powered boost phase followed by coast delay', motor, [0, -0.65, 0], [0, 0.2, 0]);
+
+  // Altimeter Payload Pod
+  const avionics = createArduinoUno();
+  avionics.scale.setScalar(0.38);
+  avionics.position.set(0, 1.75, 0);
+  registerPart(ctx, 'avionics', 'Nano + BMP280 Altimeter Bay', 'Records live barometric pressure & peak apogee', avionics, [-0.65, 0.1, 0], [-0.55, 1.85, 0]);
+
+  addWire(ctx, 'mr-1', [0, 1.75, 0], [0, 2.55, 0], '#2563eb', 0.18);
+  addWire(ctx, 'mr-2', [0, 0.46, 0], [0, 2.15, 0], '#dc2626', 0.22);
+  addWire(ctx, 'mr-3', [0.35, 0.72, 0], [0, 1.1, 0.36], '#0d9488', 0.15);
+
+  ctx.updateSim = (t) => {
+    const cyc = t % 6.0;
+    const isBoost = cyc >= 1.0 && cyc < 2.6;
+    const isCoast = cyc >= 2.6 && cyc < 4.2;
+    const isChute = cyc >= 4.2;
+    flame.visible = isBoost;
+    flame.scale.setScalar(0.85 + Math.sin(t * 32) * 0.2);
+    chute.scale.setScalar(isChute ? 1.15 : 0.24);
+    chute.position.y = isChute ? 0.85 : 0;
+    nose.position.y = 2.78 + (isChute ? 0.45 : 0);
+    const phaseName = cyc < 1 ? '1. LAUNCH PAD' : isBoost ? '2. POWERED BOOST' : isCoast ? '3. COAST TO APOGEE' : '4. CHUTE RECOVERY';
+    const alt = cyc < 1 ? 0 : isBoost ? Math.round((cyc - 1) * 45) : isCoast ? Math.round(72 + Math.sin(((cyc - 2.6) / 1.6) * (Math.PI / 2)) * 52) : Math.max(0, Math.round(124 - (cyc - 4.2) * 35));
+    return [
+      { label: 'Phase', value: phaseName },
+      { label: 'Altitude', value: `${alt} m` },
+      { label: 'CG vs CP', value: '1.6 CAL STABLE' },
+      { label: 'Delay', value: isOpen ? 'C6-5 (5s)' : 'A8-3 (3s)' },
+    ];
+  };
+}
+
+/* ==================== 27. AERO: ESP32 ROCKET AVIONICS SLED ==================== */
+function buildRocketAvionics(ctx) {
+  // Laser-Cut Avionics Sled
+  const sled = new THREE.Group();
+  const basePlate = new THREE.Mesh(createRoundedPlateGeo(3.2, 1.55, 0.14, 0.14, 0.02), mat(0x1f2937, { roughness: 0.38, metalness: 0.25 }));
+  basePlate.position.y = 0.25;
+  const ringF = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.055, 12, 32), mat(0xd94826, { roughness: 0.3 }));
+  ringF.rotation.y = Math.PI / 2;
+  ringF.position.set(1.48, 0.55, 0);
+  const ringB = ringF.clone();
+  ringB.position.set(-1.48, 0.55, 0);
+  sled.add(basePlate, ringF, ringB);
+  registerPart(ctx, 'sled', '38mm Laser-Cut Avionics Sled', 'Slides cleanly inside BT-60 payload bay with bulkhead rings', sled, [0, -0.45, 0], [0, 0.2, 0.9]);
+
+  // ESP32 Flight Computer
+  const ctrl = createArduinoUno();
+  ctrl.scale.setScalar(0.76);
+  ctrl.position.set(-0.25, 0.38, 0.15);
+  registerPart(ctx, 'controller', 'ESP32 Flight Computer', 'Dual-core 240 MHz MCU running 50Hz apogee voting state machine', ctrl, [0, 0.75, 0], [-0.25, 0.85, 0.15]);
+
+  // BMP280 Barometer + MPU6050 IMU
+  const baro = new THREE.Mesh(createRoundedPlateGeo(0.45, 0.38, 0.08, 0.04, 0.01), mat(0x7c3aed, { roughness: 0.3 }));
+  baro.position.set(0.68, 0.38, -0.35);
+  registerPart(ctx, 'barometer', 'BMP280 Barometric Altimeter', 'Measures atmospheric pressure drops to detect peak altitude', baro, [0.45, 0.65, -0.35], [0.68, 0.7, -0.35]);
+
+  const imu = new THREE.Mesh(createRoundedPlateGeo(0.48, 0.38, 0.08, 0.04, 0.01), mat(0x0284c7, { roughness: 0.3 }));
+  imu.position.set(0.68, 0.38, 0.35);
+  registerPart(ctx, 'imu', 'MPU6050 6-Axis IMU', 'Detects 2.2G liftoff boost and apogee pitch-over tilt', imu, [0.45, 0.65, 0.35], [0.68, 0.7, 0.35]);
+
+  // SG90 Pyro-Free Recovery Latch Servo
+  const latch = new THREE.Group();
+  latch.position.set(1.22, 0.48, 0);
+  const sBox = new THREE.Mesh(createRoundedPlateGeo(0.38, 0.24, 0.36, 0.03, 0.01), mat(0x2563eb, { roughness: 0.3 }));
+  const latchArm = new THREE.Mesh(createRoundedPlateGeo(0.42, 0.08, 0.06, 0.02, 0.008), mat(0xfacc15, { roughness: 0.25 }));
+  latchArm.position.set(0.14, 0.22, 0);
+  latch.add(sBox, latchArm);
+  registerPart(ctx, 'servo', 'SG90 Pyro-Free Recovery Latch', 'Rotates 90° at apogee to pop parachute hatch without black powder', latch, [0.75, 0.45, 0], [1.22, 0.98, 0]);
+
+  // MicroSD Black-Box + LED
+  const sd = new THREE.Group();
+  sd.position.set(-1.05, 0.38, -0.36);
+  const sdCard = new THREE.Mesh(createRoundedPlateGeo(0.45, 0.36, 0.09, 0.03, 0.008), mat(0x0f766e, { roughness: 0.35 }));
+  const statusLed = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 14), mat(0x22c55e, { emissive: 0x22c55e, emissiveIntensity: 1.5 }));
+  statusLed.position.set(0, 0.1, 0.12);
+  sd.add(sdCard, statusLed);
+  registerPart(ctx, 'sd', 'MicroSD 50Hz Black-Box Logger', 'Writes time, altitude, G-load & latch state to CSV file', sd, [-0.55, 0.45, -0.35], [-1.05, 0.72, -0.36]);
+
+  // 2S LiPo Battery
+  const batt = new THREE.Mesh(createRoundedPlateGeo(0.88, 0.48, 0.24, 0.05, 0.012), mat(0xfacc15, { roughness: 0.32 }));
+  batt.position.set(-1.02, 0.42, 0.38);
+  registerPart(ctx, 'battery', '2S 7.4V LiPo + 5V BEC', 'Brownout-protected power rail for ESP32 & servo release', batt, [-0.55, 0.45, 0.4], [-1.02, 0.78, 0.38]);
+
+  addWire(ctx, 'av-1', [0.68, 0.42, -0.35], [-0.15, 0.42, -0.1], '#2563eb', 0.24);
+  addWire(ctx, 'av-2', [0.68, 0.42, 0.35], [-0.15, 0.42, 0.2], '#0d9488', 0.24);
+  addWire(ctx, 'av-3', [0.1, 0.42, 0.1], [1.18, 0.52, 0], '#d97706', 0.28);
+  addWire(ctx, 'av-4', [-0.45, 0.42, -0.1], [-1.05, 0.42, -0.36], '#7c3aed', 0.22);
+  addWire(ctx, 'av-5', [-1.02, 0.44, 0.38], [-0.45, 0.42, 0.25], '#dc2626', 0.22);
+
+  ctx.updateSim = (t) => {
+    const cyc = t % 5.5;
+    const deployed = cyc >= 3.3;
+    latchArm.rotation.y = deployed ? Math.PI / 2 : 0;
+    statusLed.material.color.setHex(deployed ? 0x22c55e : 0xf59e0b);
+    statusLed.material.emissive.setHex(deployed ? 0x22c55e : 0xf59e0b);
+    const alt = cyc < 1 ? 0 : cyc < 3.3 ? Math.round(((cyc - 1) / 2.3) * 118) : Math.max(12, Math.round(118 - (cyc - 3.3) * 42));
+    return [
+      { label: 'BMP280 Alt', value: `${alt} m` },
+      { label: 'State', value: cyc < 1 ? 'ARMED' : !deployed ? 'BOOST/COAST' : 'APOGEE!' },
+      { label: 'SG90 Latch', value: deployed ? 'OPEN 90°' : 'LOCKED 0°' },
+      { label: 'Black-Box', value: '50Hz CSV' },
+    ];
+  };
+}
+
 export function buildArchetypeAssembly(archetype, ctx) {
   switch (archetype) {
+    case 'waterrocket': return buildWaterRocket(ctx);
+    case 'chuckglider': return buildChuckGlider(ctx);
+    case 'rctrainer': return buildRcTrainer(ctx);
+    case 'modelrocket': return buildModelRocket(ctx);
+    case 'rocketavionics': return buildRocketAvionics(ctx);
     case 'emotioncam': return buildEmotionCamDesk(ctx);
     case 'neuralnet': return buildNeuralNet3D(ctx);
     case 'seesaw': return buildSeesaw(ctx);
