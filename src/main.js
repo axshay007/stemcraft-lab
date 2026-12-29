@@ -1,0 +1,1310 @@
+import './styles.css';
+import { PROJECTS, PROMPT_SUGGESTIONS } from './data/projects.js';
+import { CURRICULUM_MODULES, REFERENCE_CURRICULA } from './data/curricula.js';
+import { ROBOTICS_EXPLORER_SYLLABUS, SYLLABUS_GROUPS } from './data/roboticsSyllabus.js';
+import { adaptProjectForGrade, generateProjectFromPrompt } from './data/generator.js';
+import { Stem3DViewer } from './three/viewer.js';
+import { highlightCode } from './ui/highlight.js';
+import {
+  renderHowItWorksFlow,
+  getPartVisual,
+  renderWiringInfographic,
+  renderVisualStepTimeline,
+  renderUnitJourneyCards,
+} from './ui/infographics.js';
+
+const STORAGE_KEY = 'stemcraft_custom_projects_v1';
+const SYLLABUS_DONE_KEY = 'stemcraft_robotics_syllabus_done_v1';
+
+function loadDoneClasses() {
+  try {
+    const raw = localStorage.getItem(SYLLABUS_DONE_KEY);
+    return new Set(raw ? JSON.parse(raw) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveDoneClasses(set) {
+  try {
+    localStorage.setItem(SYLLABUS_DONE_KEY, JSON.stringify([...set]));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function loadCustomProjects() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCustomProjects(list) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+const state = {
+  view: 'studio', // studio | robotics | ai | stem | curriculum
+  grade: 10,
+  prompt: 'Autonomous Navigation Rover',
+  domainHint: 'auto',
+  activeTab: 'overview', // overview | components | connections | code | steps | sources
+  codeLang: 'arduino', // arduino | python | blocks
+  loading: false,
+  apiOnline: false,
+  selectedPart: null,
+  doneSteps: new Set(),
+  doneClasses: loadDoneClasses(),
+  syllabusGroup: 'All',
+  syllabusSearch: '',
+  customProjects: loadCustomProjects(),
+  activeProject: adaptProjectForGrade(PROJECTS[0], 10),
+  filterDomain: 'all',
+  modalOpen: false,
+  viewerMounted: false,
+  simulating: true,
+  showWires: true,
+  showLabels: false,
+  darkStudio: false,
+  explode: 0,
+};
+
+let viewer = null;
+
+function allProjects() {
+  return [...PROJECTS, ...state.customProjects];
+}
+
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function domainLabel(domain) {
+  if (domain === 'ai') return 'AI / ML';
+  if (domain === 'stem') return 'STEM';
+  return 'Robotics';
+}
+
+function showToast(msg) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+
+async function checkApiHealth() {
+  const isLocal = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+  if (isLocal) {
+    try {
+      const res = await fetch('/api/health');
+      state.apiOnline = res.ok;
+    } catch {
+      state.apiOnline = false;
+    }
+  } else {
+    state.apiOnline = navigator.onLine;
+  }
+  const chip = document.getElementById('api-status-chip');
+  if (chip) {
+    chip.className = `status-chip ${state.apiOnline ? '' : 'offline'}`;
+    chip.innerHTML = `<span class="pulse"></span>${state.apiOnline ? 'Live Web Research' : 'Built-in KB Mode'}`;
+  }
+}
+
+function renderShell() {
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <header class="topbar">
+      <div class="topbar-inner">
+        <button class="brand" id="btn-home" type="button" aria-label="StemCraft Lab Home">
+          <span class="brand-mark">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L3 7l9 5 9-5-9-5z"/>
+              <path d="M3 17l9 5 9-5"/>
+              <path d="M3 12l9 5 9-5"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">StemCraft Lab</span>
+            <span class="brand-sub">K-12 Robotics · AI/ML · STEM Studio</span>
+          </span>
+        </button>
+
+        <nav class="nav-tabs" aria-label="Primary sections">
+          <button class="nav-tab active" data-view="studio" type="button">3D Studio</button>
+          <button class="nav-tab" data-view="robotics" type="button"><span class="domain-dot robotics"></span>Robotics</button>
+          <button class="nav-tab" data-view="ai" type="button"><span class="domain-dot ai"></span>AI / ML</button>
+          <button class="nav-tab" data-view="stem" type="button"><span class="domain-dot stem"></span>STEM Projects</button>
+          <button class="nav-tab" data-view="curriculum" type="button">Curriculum</button>
+        </nav>
+
+        <div class="topbar-actions">
+          <span class="status-chip offline" id="api-status-chip"><span class="pulse"></span>Checking API…</span>
+          <button class="btn btn-primary btn-sm" id="btn-open-import" type="button">+ Add / Import Projects</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Persistent Studio View (keeps WebGL canvas alive!) -->
+      <section id="view-studio">
+        <div class="hero-visual-banner">
+          <div class="hero-visual-copy">
+            <h1>Build Robots, AI &amp; Science in 3D!</h1>
+            <div class="hero-step-ribbon">
+              <span class="hero-step-chip">💡 1. Pick Idea</span>
+              <span class="hero-step-arrow">→</span>
+              <span class="hero-step-chip">🧊 2. Spin 3D</span>
+              <span class="hero-step-arrow">→</span>
+              <span class="hero-step-chip">🚀 3. Build It!</span>
+            </div>
+            <div class="hero-metrics">
+              <div class="metric-card">
+                <div class="metric-val" id="metric-projects">${allProjects().length}</div>
+                <div class="metric-lbl">3D Projects</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-val">50</div>
+                <div class="metric-lbl">Robotics Classes</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-val">G1–G12</div>
+                <div class="metric-lbl">All Grades</div>
+              </div>
+            </div>
+          </div>
+          <div class="hero-art-wrap">
+            <img src="./images/hero_kids_lab.jpg" alt="K-12 maker workbench with rover, solar panel, smart plant, and Arduino" />
+          </div>
+        </div>
+
+        <form class="prompt-shell" id="prompt-form">
+          <div class="prompt-row">
+            <div class="prompt-input-wrap">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--ink-muted);flex-shrink:0;">
+                <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/>
+              </svg>
+              <input
+                id="prompt-input"
+                type="text"
+                placeholder="Try: 'navigation rover with ultrasonic sensor', 'dual-axis solar tracker', 'AI vision camera'…"
+                value="${esc(state.prompt)}"
+                aria-label="Project prompt"
+              />
+            </div>
+
+            <select id="prompt-grade" class="select-pill" aria-label="Student grade level">
+              ${Array.from({ length: 12 }, (_, i) => {
+                const g = i + 1;
+                return `<option value="${g}" ${g === state.grade ? 'selected' : ''}>Grade ${g}</option>`;
+              }).join('')}
+            </select>
+
+            <select id="prompt-domain" class="select-pill" aria-label="Project domain">
+              <option value="auto">Auto Domain</option>
+              <option value="robotics">Robotics</option>
+              <option value="ai">AI / ML</option>
+              <option value="stem">STEM</option>
+            </select>
+
+            <button class="btn btn-primary prompt-submit" id="btn-generate" type="submit">
+              Build Blueprint
+            </button>
+          </div>
+
+          <div class="prompt-suggestions">
+            <span class="sugg-label">Try:</span>
+            ${PROMPT_SUGGESTIONS.map((s) => `<button type="button" class="sugg-btn" data-prompt="${esc(s)}">${esc(s)}</button>`).join('')}
+          </div>
+        </form>
+
+        <div id="loading-container"></div>
+
+        <div class="workbench-header" id="wb-header"></div>
+
+        <div class="workbench-grid">
+          <div class="viewer-card">
+            <div class="viewer-stage" id="viewer-stage">
+              <div class="label-layer" id="label-layer" style="display:none;"></div>
+
+              <div class="viewer-overlay-top">
+                <div class="viewer-hud-group">
+                  <button class="hud-btn active" id="hud-sim" type="button">Pause Sim</button>
+                  <button class="hud-btn active" id="hud-wires" type="button">Wires</button>
+                  <button class="hud-btn" id="hud-labels" type="button">Labels</button>
+                  <button class="hud-btn" id="hud-theme" type="button">Dark Studio</button>
+                </div>
+                <div class="viewer-hud-group">
+                  <button class="hud-btn" id="hud-zoom-in" type="button" aria-label="Zoom in">Zoom +</button>
+                  <button class="hud-btn" id="hud-zoom-out" type="button" aria-label="Zoom out">Zoom −</button>
+                </div>
+              </div>
+
+              <div class="telemetry-strip">
+                <div class="telemetry-box" id="telemetry-box">
+                  <div class="tele-item"><span class="tele-label">Status</span><span class="tele-val">READY</span></div>
+                </div>
+                <span class="viewer-hint">Drag to orbit · Scroll to zoom · Click any part</span>
+              </div>
+            </div>
+
+            <div class="inspector-bar">
+              <div class="inspector-left" id="inspector-info">
+                <span class="inspector-kicker">3D Part Inspector</span>
+                <span class="inspector-name">Click any component on the model</span>
+                <span class="inspector-desc">Inspect pins, role, and voltage or hover a row in Connections to trace its exact wire.</span>
+              </div>
+              <div class="explode-control">
+                <label for="explode-slider">Explode</label>
+                <input id="explode-slider" type="range" min="0" max="100" value="0" />
+                <span id="explode-val" style="font-family:var(--font-mono);width:32px;text-align:right;">0%</span>
+              </div>
+            </div>
+
+            <div class="camera-bar">
+              <div class="cam-group">
+                <span class="cam-lbl">View:</span>
+                <button class="cam-btn" data-cam="iso" type="button">Iso</button>
+                <button class="cam-btn" data-cam="top" type="button">Top</button>
+                <button class="cam-btn" data-cam="front" type="button">Front</button>
+                <button class="cam-btn" data-cam="side" type="button">Side</button>
+                <button class="cam-btn" data-cam="wiring" type="button">Wiring Close-up</button>
+                <button class="cam-btn" data-cam="reset" type="button">Reset</button>
+              </div>
+              <span class="cam-lbl" id="archetype-badge">3D Assembly: Rover</span>
+            </div>
+          </div>
+
+          <aside class="blueprint-panel">
+            <div class="bp-tabs" role="tablist">
+              <button class="bp-tab active" data-tab="overview" type="button">Overview</button>
+              <button class="bp-tab" data-tab="components" type="button">Components</button>
+              <button class="bp-tab" data-tab="connections" type="button">Connections</button>
+              <button class="bp-tab" data-tab="code" type="button">Code</button>
+              <button class="bp-tab" data-tab="steps" type="button">Steps</button>
+              <button class="bp-tab" data-tab="sources" type="button">Sources</button>
+            </div>
+            <div class="bp-body" id="bp-body"></div>
+          </aside>
+        </div>
+
+        <!-- 3 Illustrated Track World Cards -->
+        <div class="section-head">
+          <div>
+            <h2>Pick Your Lab World</h2>
+            <p style="font-size:13px;">Jump into Robotics, AI / ML, or STEM projects.</p>
+          </div>
+          <div class="filter-bar">
+            <button class="filter-pill active" data-filter="all" type="button">All</button>
+            <button class="filter-pill" data-filter="robotics" type="button">Robotics</button>
+            <button class="filter-pill" data-filter="ai" type="button">AI / ML</button>
+            <button class="filter-pill" data-filter="stem" type="button">STEM</button>
+          </div>
+        </div>
+        <div class="track-showcase">
+          <button type="button" class="track-world-card" data-jump-view="robotics">
+            <img class="track-world-img" src="./images/track_robotics.jpg" alt="Robotics rover and arm illustration" />
+            <div class="track-world-foot">
+              <div>
+                <div class="track-world-title">🤖 Robotics Lab</div>
+                <div class="track-world-meta">Rovers · Arms · 50 Classes</div>
+              </div>
+              <span class="domain-tag robotics">Open →</span>
+            </div>
+          </button>
+          <button type="button" class="track-world-card" data-jump-view="ai">
+            <img class="track-world-img" src="./images/track_ai.jpg" alt="AI camera and neural nodes illustration" />
+            <div class="track-world-foot">
+              <div>
+                <div class="track-world-title">🧠 AI / ML Lab</div>
+                <div class="track-world-meta">Vision · Gesture · Voice</div>
+              </div>
+              <span class="domain-tag ai">Open →</span>
+            </div>
+          </button>
+          <button type="button" class="track-world-card" data-jump-view="stem">
+            <img class="track-world-img" src="./images/track_stem.jpg" alt="Solar panel, smart plant, and wind turbine illustration" />
+            <div class="track-world-foot">
+              <div>
+                <div class="track-world-title">🌱 STEM Science</div>
+                <div class="track-world-meta">Solar · Plants · Wind</div>
+              </div>
+              <span class="domain-tag stem">Open →</span>
+            </div>
+          </button>
+        </div>
+        <div class="project-grid" id="studio-catalog-grid" style="margin-top:18px;"></div>
+      </section>
+
+      <!-- Dedicated Section Views -->
+      <section id="view-robotics" style="display:none;"></section>
+      <section id="view-ai" style="display:none;"></section>
+      <section id="view-stem" style="display:none;"></section>
+      <section id="view-curriculum" style="display:none;"></section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <span><strong>StemCraft Lab</strong> — Interactive K-12 Robotics, AI/ML &amp; STEM Workbench</span>
+        <span>Syllabus structures inspired by Playto Labs, CBSE AI (417/843), CMU Robotics Academy &amp; NEP 2020.</span>
+      </div>
+    </footer>
+
+    <div id="modal-root"></div>
+  `;
+
+  bindShellEvents();
+  initViewer();
+  renderWorkbenchHeader();
+  renderBlueprintBody();
+  renderCatalogGrid('studio-catalog-grid', state.filterDomain);
+}
+
+function initViewer() {
+  const stage = document.getElementById('viewer-stage');
+  const labels = document.getElementById('label-layer');
+  viewer = new Stem3DViewer(stage, labels, {
+    onSelectPart: (part) => {
+      state.selectedPart = part;
+      renderInspector();
+      if (state.activeTab === 'components') renderBlueprintBody();
+    },
+    onTelemetry: (items) => {
+      const box = document.getElementById('telemetry-box');
+      if (!box) return;
+      box.innerHTML = items
+        .map((it) => `<div class="tele-item"><span class="tele-label">${esc(it.label)}</span><span class="tele-val">${esc(it.value)}</span></div>`)
+        .join('');
+    },
+  });
+  viewer.loadArchetype(state.activeProject.archetype);
+  state.viewerMounted = true;
+}
+
+function renderInspector() {
+  const el = document.getElementById('inspector-info');
+  if (!el) return;
+  if (!state.selectedPart) {
+    el.innerHTML = `
+      <span class="inspector-kicker">3D Part Inspector</span>
+      <span class="inspector-name">Click any component on the model</span>
+      <span class="inspector-desc">Inspect pins, role, and voltage or hover a row in Connections to trace its exact wire.</span>
+    `;
+    return;
+  }
+  el.innerHTML = `
+    <span class="inspector-kicker">Selected Component</span>
+    <span class="inspector-name">${esc(state.selectedPart.name)}</span>
+    <span class="inspector-desc">${esc(state.selectedPart.desc)}</span>
+  `;
+}
+
+function renderWorkbenchHeader() {
+  const p = state.activeProject;
+  const header = document.getElementById('wb-header');
+  if (!header) return;
+  header.innerHTML = `
+    <div class="wb-title-block">
+      <div class="wb-meta-row">
+        <span class="domain-tag ${p.domain}">${domainLabel(p.domain)}</span>
+        <span class="meta-pill">Grade ${p.activeGrade} (${esc(p.gradeTier.short)})</span>
+        <span class="meta-pill">${esc(p.difficulty)}</span>
+        <span class="meta-pill">${esc(p.buildTime)}</span>
+        <span class="meta-pill">₹${p.costInr.toLocaleString()} / ~$${p.costUsd}</span>
+      </div>
+      <h2 class="wb-title">${esc(p.title)}</h2>
+    </div>
+    <div class="wb-grade-switcher">
+      <label for="wb-grade-select">Adapt Grade</label>
+      <select id="wb-grade-select">
+        ${Array.from({ length: 12 }, (_, i) => {
+          const g = i + 1;
+          return `<option value="${g}" ${g === p.activeGrade ? 'selected' : ''}>Grade ${g}</option>`;
+        }).join('')}
+      </select>
+    </div>
+  `;
+  const archBadge = document.getElementById('archetype-badge');
+  if (archBadge) {
+    archBadge.textContent = `3D Assembly: ${p.archetype.charAt(0).toUpperCase() + p.archetype.slice(1)}`;
+  }
+
+  document.getElementById('wb-grade-select')?.addEventListener('change', (e) => {
+    const newGrade = Number(e.target.value);
+    state.grade = newGrade;
+    const promptGrade = document.getElementById('prompt-grade');
+    if (promptGrade) promptGrade.value = String(newGrade);
+    const base = allProjects().find((x) => x.id === p.baseProjectId) || PROJECTS[0];
+    state.activeProject = adaptProjectForGrade(base, newGrade, {
+      customTitle: p.isCustomPrompt ? p.title : undefined,
+      research: p.researchLive ? { live: true, sources: p.sources, summary: p.researchSummary, detectedKeywords: p.detectedKeywords } : null,
+    });
+    if (newGrade <= 5) state.codeLang = 'blocks';
+    renderWorkbenchHeader();
+    renderBlueprintBody();
+    showToast(`Adapted blueprint for Grade ${newGrade} (${state.activeProject.gradeTier.label})`);
+  });
+}
+
+function renderBlueprintBody() {
+  const body = document.getElementById('bp-body');
+  if (!body) return;
+  const p = state.activeProject;
+
+  document.querySelectorAll('.bp-tab').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
+  });
+
+  if (state.activeTab === 'overview') {
+    body.innerHTML = `
+      ${renderHowItWorksFlow(p)}
+
+      <div class="stat-row">
+        <div class="stat-mini"><div class="k">🧠 Brain</div><div class="v">${p.activeGrade <= 5 ? 'Uno/Shield' : p.domain === 'ai' ? 'ESP32 / RPi' : 'Arduino Uno'}</div></div>
+        <div class="stat-mini"><div class="k">💰 Kit Cost</div><div class="v">₹${p.costInr}</div></div>
+        <div class="stat-mini"><div class="k">⏱️ Time</div><div class="v">${esc(p.buildTime)}</div></div>
+        <div class="stat-mini"><div class="k">🎓 Grades</div><div class="v">G${esc(p.gradeRange)}</div></div>
+      </div>
+
+      <h3 class="bp-section-title">✨ Superpowers (What It Can Do)</h3>
+      <div class="ability-grid-visual">
+        ${p.abilities
+          .slice(0, 4)
+          .map((a, idx) => {
+            const ic = ['🎯', '⚡', '📡', '🚀'][idx % 4];
+            const short = a.split('.')[0].split(',')[0];
+            return `<div class="ability-chip-card"><span style="font-size:17px;">${ic}</span><span>${esc(short)}</span></div>`;
+          })
+          .join('')}
+      </div>
+
+      <div class="grade-note">
+        <strong>Grade ${p.activeGrade} Tip:</strong> ${esc(p.gradeNote.split('.')[0])}.
+      </div>
+    `;
+
+    body.querySelectorAll('.flow-node').forEach((node) => {
+      node.addEventListener('click', () => {
+        body.querySelectorAll('.flow-node').forEach((n) => n.classList.remove('selected'));
+        node.classList.add('selected');
+        const tipBox = document.getElementById('flow-tip-box');
+        if (tipBox) {
+          tipBox.innerHTML = `<strong>${node.querySelector('.flow-icon').textContent} ${node.querySelector('.flow-title').textContent}:</strong> ${esc(node.dataset.tip)}`;
+        }
+      });
+    });
+    return;
+  }
+
+  if (state.activeTab === 'components') {
+    body.innerHTML = `
+      <div class="flow-head" style="margin-bottom:8px;">
+        <span>Tap any part card to glow it in 3D!</span>
+        <span class="flow-loop-tag">${p.components.length} parts · ₹${p.costInr}</span>
+      </div>
+      <div class="bom-visual-grid">
+        ${p.components
+          .map((c) => {
+            const vis = getPartVisual(c.partId, c.name);
+            return `
+              <button type="button" class="bom-vcard ${state.selectedPart?.partId === c.partId ? 'selected' : ''}" data-part="${esc(c.partId)}">
+                <div class="bom-vtop">
+                  <span class="bom-vicon" style="background:${vis.bg};">${vis.icon}</span>
+                  <span class="bom-qty">${c.qty}×</span>
+                </div>
+                <div class="bom-vname">${esc(c.name.split('(')[0].trim())}</div>
+                <div class="bom-vmeta">
+                  <span>${esc(c.voltage)}</span>
+                  <span>₹${c.costInr || 0}</span>
+                </div>
+              </button>`;
+          })
+          .join('')}
+      </div>
+      <div class="bom-total">
+        <span>Total Kit Estimate</span>
+        <span>₹${p.costInr.toLocaleString()} (~$${p.costUsd})</span>
+      </div>
+    `;
+    body.querySelectorAll('.bom-vcard').forEach((el) => {
+      el.addEventListener('click', () => {
+        const pid = el.dataset.part;
+        const found = viewer?.parts?.find((x) => x.partId === pid);
+        if (found) {
+          viewer.selectPart(pid);
+          state.selectedPart = found;
+          renderInspector();
+          renderBlueprintBody();
+        }
+      });
+    });
+    return;
+  }
+
+  if (state.activeTab === 'connections') {
+    body.innerHTML = `
+      ${renderWiringInfographic(p)}
+      <div class="safety-note" style="margin-top:0;margin-bottom:10px;">
+        <strong>🛡️ Safety Rule:</strong> ${esc(p.safetyNote.split('.')[0])}.
+      </div>
+      <details class="pin-details">
+        <summary>
+          <span>📋 Detailed Pin Table (${p.connections.length} wires)</span>
+          <span style="color:var(--ink-muted);">Tap to expand ▾</span>
+        </summary>
+        <table class="wire-table" style="margin-top:8px;">
+          <thead>
+            <tr>
+              <th>From → To</th>
+              <th>Color</th>
+              <th>Signal</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${p.connections
+              .map(
+                (w) => `
+              <tr class="wire-row" data-wire="${esc(w.wireId)}">
+                <td><span class="pin-code">${esc(w.fromPin)}</span> → <span class="pin-code">${esc(w.toPin)}</span></td>
+                <td><span class="wire-swatch" style="background:${esc(w.hex)};"></span>${esc(w.colorName)}</td>
+                <td style="font-family:var(--font-mono);font-size:11px;font-weight:600;">${esc(w.signal)}</td>
+              </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </details>
+    `;
+    body.querySelectorAll('.svg-wire, .wire-row').forEach((el) => {
+      el.addEventListener('mouseenter', () => {
+        viewer?.highlightWire(el.dataset.wire);
+      });
+      el.addEventListener('mouseleave', () => {
+        viewer?.highlightWire(null);
+      });
+    });
+    return;
+  }
+
+  if (state.activeTab === 'code') {
+    const lang = state.codeLang;
+    const isBlocks = lang === 'blocks';
+    const rawCode = lang === 'python' ? p.code.python : p.code.arduino;
+
+    body.innerHTML = `
+      <div class="code-toolbar">
+        <div class="code-langs">
+          <button class="code-lang-btn ${lang === 'arduino' ? 'active' : ''}" data-lang="arduino" type="button">Arduino C++</button>
+          <button class="code-lang-btn ${lang === 'python' ? 'active' : ''}" data-lang="python" type="button">Python / MicroPython</button>
+          <button class="code-lang-btn ${lang === 'blocks' ? 'active' : ''}" data-lang="blocks" type="button">Visual Blocks</button>
+        </div>
+        ${
+          !isBlocks
+            ? `<div style="display:flex;gap:6px;">
+                <button class="btn btn-sm" id="btn-copy-code" type="button">Copy</button>
+                <button class="btn btn-sm" id="btn-dl-code" type="button">Download ${lang === 'python' ? '.py' : '.ino'}</button>
+              </div>`
+            : ''
+        }
+      </div>
+
+      ${
+        isBlocks
+          ? `<p class="bp-summary" style="margin-bottom:10px;">Designed for younger students (Grades 1–5) to grasp control flow before typing code.</p>
+             <div class="blocks-view">
+               ${(p.code.blocks || [])
+                 .map((b) => `<div class="scratch-block ${esc(b.type)} ${b.indent ? 'indent' : ''}">${esc(b.text)}</div>`)
+                 .join('')}
+             </div>`
+          : `<pre class="code-block"><code>${highlightCode(rawCode, lang)}</code></pre>`
+      }
+    `;
+
+    body.querySelectorAll('.code-lang-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.codeLang = btn.dataset.lang;
+        renderBlueprintBody();
+      });
+    });
+
+    document.getElementById('btn-copy-code')?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(rawCode);
+        showToast('Code copied to clipboard!');
+      } catch {
+        showToast('Select code to copy manually.');
+      }
+    });
+
+    document.getElementById('btn-dl-code')?.addEventListener('click', () => {
+      const ext = lang === 'python' ? 'py' : 'ino';
+      const blob = new Blob([rawCode], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${p.id}.${ext}`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded ${p.id}.${ext}`);
+    });
+    return;
+  }
+
+  if (state.activeTab === 'steps') {
+    body.innerHTML = renderVisualStepTimeline(p, state.doneSteps);
+    body.querySelectorAll('.vstep-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        const k = card.dataset.stepKey;
+        if (state.doneSteps.has(k)) state.doneSteps.delete(k);
+        else state.doneSteps.add(k);
+        renderBlueprintBody();
+      });
+    });
+    return;
+  }
+
+  if (state.activeTab === 'sources') {
+    body.innerHTML = `
+      <div class="sources-banner">
+        <span>${esc(p.researchSummary)}</span>
+        <span class="meta-pill">${p.researchLive ? 'Live Extracted' : 'Curated Base'}</span>
+      </div>
+      ${
+        p.detectedKeywords?.length
+          ? `<h3 class="bp-section-title">Detected Technical Keywords</h3>
+             <div class="kw-chips">${p.detectedKeywords.map((k) => `<span class="kw-chip">${esc(k.label)}</span>`).join('')}</div>`
+          : ''
+      }
+      <h3 class="bp-section-title">Referenced Websites &amp; Curriculum Sources</h3>
+      <div class="source-list">
+        ${(p.sources || [])
+          .map(
+            (s) => `
+          <a class="source-card" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">
+            <div class="source-top">
+              <span class="source-provider">${esc(s.source)}</span>
+              <span class="source-badge">${esc(s.badge || 'Web')}</span>
+            </div>
+            <div class="source-title">${esc(s.title)}</div>
+            <div class="source-snippet">${esc(s.snippet)}</div>
+          </a>`
+          )
+          .join('')}
+      </div>
+    `;
+  }
+}
+
+function getArchetypeEmoji(arch) {
+  return (
+    {
+      rover: '🛞',
+      arm: '🦾',
+      solar: '☀️',
+      camera: '📷',
+      plant: '🌱',
+      drone: '🚁',
+      traffic: '🚦',
+      wind: '🌀',
+    }[arch] || '🤖'
+  );
+}
+
+function getDomainImage(domain) {
+  if (domain === 'ai') return './images/track_ai.jpg';
+  if (domain === 'stem') return './images/track_stem.jpg';
+  return './images/track_robotics.jpg';
+}
+
+function renderProjectCardHtml(proj) {
+  const isActive = state.activeProject.baseProjectId === proj.id || state.activeProject.id === proj.id;
+  const shortLine = proj.summary.split('.')[0];
+  return `
+    <article class="project-card ${isActive ? 'active' : ''}" data-open-project="${esc(proj.id)}">
+      <div class="pc-thumb">
+        <img src="${getDomainImage(proj.domain)}" alt="${esc(proj.title)}" loading="lazy" />
+        <span class="pc-thumb-icon" aria-hidden="true">${getArchetypeEmoji(proj.archetype)}</span>
+      </div>
+      <div class="pc-top">
+        <span class="domain-tag ${proj.domain}">${domainLabel(proj.domain)}</span>
+        <span class="pc-grade">G${esc(proj.gradeRange)}</span>
+      </div>
+      <h3 class="pc-title">${esc(proj.title)}</h3>
+      <p class="pc-desc">${esc(shortLine.length > 78 ? `${shortLine.slice(0, 75)}…` : shortLine)}</p>
+      <div class="pc-footer">
+        <span>${esc(proj.difficulty)} · ₹${proj.costInr}</span>
+        <span style="color:var(--ink);">3D Lab →</span>
+      </div>
+    </article>
+  `;
+}
+
+function renderCatalogGrid(containerId, domainFilter = 'all') {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  const list = allProjects().filter((p) => domainFilter === 'all' || p.domain === domainFilter);
+  el.innerHTML = list.map(renderProjectCardHtml).join('');
+  el.querySelectorAll('[data-open-project]').forEach((card) => {
+    card.addEventListener('click', () => {
+      openProjectInStudio(card.dataset.openProject);
+    });
+  });
+}
+
+function renderRoboticsSyllabusPanel(containerId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  const q = state.syllabusSearch.trim().toLowerCase();
+  const filtered = ROBOTICS_EXPLORER_SYLLABUS.filter((row) => {
+    const matchGroup = state.syllabusGroup === 'All' || row.group === state.syllabusGroup;
+    const matchQuery =
+      !q ||
+      row.project.toLowerCase().includes(q) ||
+      row.focus.toLowerCase().includes(q) ||
+      row.category.toLowerCase().includes(q) ||
+      String(row.cls) === q;
+    return matchGroup && matchQuery;
+  });
+
+  const doneCount = state.doneClasses.size;
+  const pct = Math.round((doneCount / ROBOTICS_EXPLORER_SYLLABUS.length) * 100);
+
+  container.innerHTML = `
+    <div class="syllabus-panel" id="robotics-syllabus">
+      <div class="syllabus-header">
+        <div>
+          <span class="domain-tag robotics" style="margin-bottom:6px;">50-Class Adventure Map</span>
+          <h3>Robotics Explorer V2 — Interactive Journey</h3>
+        </div>
+        <div class="syllabus-progress-wrap">
+          <div class="syllabus-progress-text">
+            <span>Progress</span>
+            <span>${doneCount} / 50 (${pct}%)</span>
+          </div>
+          <div class="syllabus-bar"><div class="syllabus-bar-fill" style="width:${pct}%;"></div></div>
+        </div>
+      </div>
+
+      <img class="journey-banner-img" src="./images/robotics_journey.jpg" alt="Visual stepping-stone journey map for the 50-class robotics curriculum" />
+
+      ${renderUnitJourneyCards(ROBOTICS_EXPLORER_SYLLABUS, state.doneClasses, state.syllabusGroup)}
+
+      <div class="syllabus-controls">
+        <input
+          type="search"
+          class="syllabus-search"
+          id="${containerId}-search"
+          placeholder="Search class #, project, or sensor…"
+          value="${esc(state.syllabusSearch)}"
+        />
+        <div class="filter-bar">
+          ${SYLLABUS_GROUPS.map(
+            (grp) => `<button type="button" class="filter-pill ${state.syllabusGroup === grp ? 'active' : ''}" data-syl-group="${esc(grp)}">${esc(grp)}</button>`
+          ).join('')}
+        </div>
+      </div>
+
+      <div class="syllabus-table-wrap">
+        <table class="syllabus-table">
+          <thead>
+            <tr>
+              <th style="width:42px;">Done</th>
+              <th style="width:64px;">Class</th>
+              <th>Topic / Project</th>
+              <th>Concept / Focus</th>
+              <th>Category</th>
+              <th style="width:110px;">3D Lab</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filtered
+              .map((row) => {
+                const done = state.doneClasses.has(row.cls);
+                return `
+                  <tr class="${done ? 'completed-row' : ''}">
+                    <td><input type="checkbox" class="syllabus-check" data-cls-done="${row.cls}" ${done ? 'checked' : ''} aria-label="Mark class ${row.cls} done" /></td>
+                    <td><span class="cls-badge">#${row.cls}</span></td>
+                    <td><strong>${esc(row.project)}</strong></td>
+                    <td style="color:var(--ink-secondary);">${esc(row.focus)}</td>
+                    <td><span class="cat-pill">${esc(row.category)}</span></td>
+                    <td><button type="button" class="btn btn-sm" data-launch-cls="${row.cls}">Open 3D →</button></td>
+                  </tr>`;
+              })
+              .join('')}
+            ${filtered.length === 0 ? `<tr><td colspan="6" style="text-align:center;color:var(--ink-muted);padding:24px;">No classes match your filter.</td></tr>` : ''}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  container.querySelector(`#${containerId}-search`)?.addEventListener('input', (e) => {
+    state.syllabusSearch = e.target.value;
+    renderRoboticsSyllabusPanel(containerId);
+    const nextInput = document.getElementById(`${containerId}-search`);
+    if (nextInput) {
+      nextInput.focus();
+      nextInput.setSelectionRange(nextInput.value.length, nextInput.value.length);
+    }
+  });
+
+  container.querySelectorAll('[data-syl-group]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.syllabusGroup = btn.dataset.sylGroup;
+      renderRoboticsSyllabusPanel(containerId);
+    });
+  });
+
+  container.querySelectorAll('[data-cls-done]').forEach((cb) => {
+    cb.addEventListener('change', () => {
+      const clsNum = Number(cb.dataset.clsDone);
+      if (cb.checked) state.doneClasses.add(clsNum);
+      else state.doneClasses.delete(clsNum);
+      saveDoneClasses(state.doneClasses);
+      renderRoboticsSyllabusPanel(containerId);
+    });
+  });
+
+  container.querySelectorAll('[data-launch-cls]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const row = ROBOTICS_EXPLORER_SYLLABUS.find((r) => r.cls === Number(btn.dataset.launchCls));
+      if (!row) return;
+      const promptQuery = row.project === row.focus ? row.project : `${row.project} (${row.focus})`;
+      state.prompt = promptQuery;
+      state.grade = row.grade;
+      const pInput = document.getElementById('prompt-input');
+      const pGrade = document.getElementById('prompt-grade');
+      if (pInput) pInput.value = promptQuery;
+      if (pGrade) pGrade.value = String(row.grade);
+      switchView('studio');
+      handlePromptGenerate(promptQuery, row.grade, 'robotics');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+}
+
+function renderDomainSection(domainKey) {
+  const target = document.getElementById(`view-${domainKey}`);
+  if (!target) return;
+  const meta = {
+    robotics: {
+      title: '🤖 Robotics Lab',
+      chips: ['🛞 Rovers', '🦾 Arms', '🚁 Drones', '🗺️ 50 Classes'],
+      img: './images/track_robotics.jpg',
+    },
+    ai: {
+      title: '🧠 AI / Machine Learning',
+      chips: ['📷 Vision', '✋ Gestures', '🎙️ Voice', '🚦 Smart City'],
+      img: './images/track_ai.jpg',
+    },
+    stem: {
+      title: '🌱 STEM Science Lab',
+      chips: ['☀️ Solar', '💧 Smart Plants', '🌬️ Wind', '🌤️ Weather'],
+      img: './images/track_stem.jpg',
+    },
+  }[domainKey];
+
+  const items = allProjects().filter((p) => p.domain === domainKey);
+  target.innerHTML = `
+    <div class="domain-hero-card">
+      <div>
+        <span class="domain-tag ${domainKey}" style="margin-bottom:8px;">${domainLabel(domainKey)} Track</span>
+        <h2 style="margin:0 0 10px;font-family:var(--font-display);font-size:28px;letter-spacing:-0.03em;">${meta.title}</h2>
+        <div class="hero-step-ribbon" style="margin-bottom:14px;">
+          ${meta.chips.map((c) => `<span class="hero-step-chip">${c}</span>`).join('')}
+        </div>
+        <button class="btn btn-primary" type="button" data-quick-add="${domainKey}">+ Add Project to ${domainLabel(domainKey)}</button>
+      </div>
+      <img class="domain-hero-art" src="${meta.img}" alt="${esc(meta.title)} illustration" />
+    </div>
+    <div class="project-grid" id="grid-${domainKey}">
+      ${items.map(renderProjectCardHtml).join('')}
+    </div>
+    ${domainKey === 'robotics' ? '<div id="robotics-syllabus-slot"></div>' : ''}
+  `;
+
+  target.querySelectorAll('[data-open-project]').forEach((card) => {
+    card.addEventListener('click', () => openProjectInStudio(card.dataset.openProject));
+  });
+  target.querySelector('[data-quick-add]')?.addEventListener('click', () => {
+    openImportModal(domainKey);
+  });
+  if (domainKey === 'robotics') {
+    renderRoboticsSyllabusPanel('robotics-syllabus-slot');
+  }
+}
+
+function renderCurriculumView() {
+  const el = document.getElementById('view-curriculum');
+  if (!el) return;
+  el.innerHTML = `
+    <div class="section-head top">
+      <div>
+        <span class="meta-pill" style="margin-bottom:8px;display:inline-block;">Grades 1–12 Progression</span>
+        <h2>Structured K-12 Robotics, AI &amp; STEM Curriculum</h2>
+        <p>Featuring your complete 50-class Robotics Explorer V2 syllabus alongside modules inspired by Playto Labs, CBSE AI (Codes 417 &amp; 843), and Carnegie Mellon Robotics Academy.</p>
+      </div>
+      <button class="btn btn-primary" type="button" id="curr-add-btn">+ Import Custom Syllabus Projects</button>
+    </div>
+
+    <div class="curriculum-grid">
+      ${CURRICULUM_MODULES.map(
+        (m) => `
+        <article class="curr-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span class="curr-stage">${esc(m.stage)}</span>
+            <span class="domain-tag ${m.track}">${domainLabel(m.track)}</span>
+          </div>
+          <h3 class="curr-title">${esc(m.title)}</h3>
+          <div class="curr-source">${esc(m.reference)} · ${esc(m.duration)}</div>
+          <p class="pc-desc" style="flex:0;">${esc(m.goal)}</p>
+          <div class="meta-pill" style="align-self:flex-start;">Kit: ${esc(m.controller)}</div>
+          <ul class="curr-topics">
+            ${m.topics.map((t) => `<li>${esc(t)}</li>`).join('')}
+          </ul>
+          <div class="curr-actions">
+            ${m.projectIds
+              .map((pid) => {
+                const proj = PROJECTS.find((p) => p.id === pid);
+                return proj
+                  ? `<button class="btn btn-sm" type="button" data-launch="${esc(pid)}">3D: ${esc(proj.title.split(' ').slice(0, 3).join(' '))}</button>`
+                  : '';
+              })
+              .join('')}
+          </div>
+        </article>`
+      ).join('')}
+    </div>
+
+    <div id="curriculum-syllabus-slot"></div>
+
+    <table class="curr-source-table">
+      <thead>
+        <tr>
+          <th>Reference Framework</th>
+          <th>Target Scope</th>
+          <th>How StemCraft Structures Modules</th>
+          <th>Link</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${REFERENCE_CURRICULA.map(
+          (r) => `
+          <tr>
+            <td><strong>${esc(r.org)}</strong></td>
+            <td>${esc(r.focus)}</td>
+            <td style="color:var(--ink-secondary);">${esc(r.structure)}</td>
+            <td>${
+              r.url.startsWith('#')
+                ? `<a href="${esc(r.url)}">Jump ↓</a>`
+                : `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Visit ↗</a>`
+            }</td>
+          </tr>`
+        ).join('')}
+      </tbody>
+    </table>
+  `;
+
+  el.querySelectorAll('[data-launch]').forEach((btn) => {
+    btn.addEventListener('click', () => openProjectInStudio(btn.dataset.launch));
+  });
+  document.getElementById('curr-add-btn')?.addEventListener('click', () => openImportModal('robotics'));
+  renderRoboticsSyllabusPanel('curriculum-syllabus-slot');
+}
+
+function openProjectInStudio(projectId) {
+  const found = allProjects().find((p) => p.id === projectId) || PROJECTS[0];
+  state.activeProject = adaptProjectForGrade(found, state.grade);
+  state.prompt = found.title;
+  state.selectedPart = null;
+  state.activeTab = 'overview';
+  state.explode = 0;
+  if (state.grade <= 5) state.codeLang = 'blocks';
+
+  const input = document.getElementById('prompt-input');
+  if (input) input.value = found.title;
+  const slider = document.getElementById('explode-slider');
+  if (slider) slider.value = '0';
+  const eVal = document.getElementById('explode-val');
+  if (eVal) eVal.textContent = '0%';
+
+  switchView('studio');
+  viewer?.setExplode(0);
+  viewer?.loadArchetype(found.archetype);
+  renderInspector();
+  renderWorkbenchHeader();
+  renderBlueprintBody();
+  renderCatalogGrid('studio-catalog-grid', state.filterDomain);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function switchView(viewName) {
+  state.view = viewName;
+  document.querySelectorAll('.nav-tab').forEach((t) => {
+    t.classList.toggle('active', t.dataset.view === viewName);
+  });
+  ['studio', 'robotics', 'ai', 'stem', 'curriculum'].forEach((v) => {
+    const el = document.getElementById(`view-${v}`);
+    if (el) el.style.display = v === viewName ? 'block' : 'none';
+  });
+  if (viewName === 'robotics' || viewName === 'ai' || viewName === 'stem') {
+    renderDomainSection(viewName);
+  } else if (viewName === 'curriculum') {
+    renderCurriculumView();
+  }
+}
+
+async function handlePromptGenerate(promptText, grade, domainHint) {
+  const loading = document.getElementById('loading-container');
+  const btn = document.getElementById('btn-generate');
+  state.loading = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Researching…';
+  }
+  if (loading) {
+    loading.innerHTML = `<div class="loading-strip"><span class="spinner"></span>Extracting web references &amp; building Grade ${grade} 3D blueprint for "${esc(promptText)}"…</div>`;
+  }
+
+  const generated = await generateProjectFromPrompt(promptText, grade, domainHint);
+  state.activeProject = generated;
+  state.selectedPart = null;
+  state.explode = 0;
+  if (grade <= 5) state.codeLang = 'blocks';
+  else if (state.codeLang === 'blocks') state.codeLang = 'arduino';
+
+  const slider = document.getElementById('explode-slider');
+  if (slider) slider.value = '0';
+  const eVal = document.getElementById('explode-val');
+  if (eVal) eVal.textContent = '0%';
+
+  viewer?.setExplode(0);
+  viewer?.loadArchetype(generated.archetype);
+  renderInspector();
+  renderWorkbenchHeader();
+  renderBlueprintBody();
+  renderCatalogGrid('studio-catalog-grid', state.filterDomain);
+
+  if (loading) loading.innerHTML = '';
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = 'Build Blueprint';
+  }
+  state.loading = false;
+  showToast(
+    generated.researchLive
+      ? `Built "${generated.title}" using ${generated.sources.length} references!`
+      : `Built Grade ${grade} blueprint for "${generated.title}"`
+  );
+}
+
+function openImportModal(defaultDomain = 'robotics') {
+  const root = document.getElementById('modal-root');
+  root.innerHTML = `
+    <div class="modal-backdrop" id="modal-backdrop">
+      <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-head">
+          <h3 id="modal-title">Add or Bulk-Import Projects</h3>
+          <button class="btn btn-ghost btn-sm" id="modal-close" type="button">Close</button>
+        </div>
+        <p class="bp-summary" style="margin-bottom:14px;">
+          Ready for your project list! Add a single project or paste multiple titles (one per line) to add them straight into Robotics, AI/ML, or STEM. They save locally in your browser.
+        </p>
+        <form id="import-form" class="field-grid">
+          <div class="field-row-2">
+            <div class="field">
+              <label for="imp-domain">Section / Track</label>
+              <select id="imp-domain">
+                <option value="robotics" ${defaultDomain === 'robotics' ? 'selected' : ''}>Robotics</option>
+                <option value="ai" ${defaultDomain === 'ai' ? 'selected' : ''}>AI / ML</option>
+                <option value="stem" ${defaultDomain === 'stem' ? 'selected' : ''}>STEM Projects</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="imp-grade">Grade Range</label>
+              <input id="imp-grade" type="text" value="6–12" placeholder="e.g. 8–12" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="imp-arch">3D Hardware Base Model</label>
+            <select id="imp-arch">
+              <option value="rover">Navigation Rover (4WD)</option>
+              <option value="arm">4-DOF Robotic Arm</option>
+              <option value="camera">AI Vision Camera Station</option>
+              <option value="solar">Solar Tracker / Weather Rig</option>
+              <option value="plant">Smart Plant Irrigation</option>
+              <option value="drone">Quadcopter Drone</option>
+              <option value="traffic">Smart Traffic AI Intersection</option>
+              <option value="wind">Wind Turbine Generator</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="imp-titles">Project Title(s) — one per line for bulk import</label>
+            <textarea id="imp-titles" rows="4" placeholder="Mars Crater Explorer Rover&#10;Smart Flood Warning Buoy&#10;Classroom Attendance Face AI" required></textarea>
+          </div>
+          <div class="field">
+            <label for="imp-summary">Short Description (optional)</label>
+            <input id="imp-summary" type="text" placeholder="Auto-filled from template if left blank" />
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+            <button class="btn" id="modal-cancel" type="button">Cancel</button>
+            <button class="btn btn-primary" type="submit">Add to Catalog</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+
+  const close = () => {
+    root.innerHTML = '';
+  };
+  document.getElementById('modal-close')?.addEventListener('click', close);
+  document.getElementById('modal-cancel')?.addEventListener('click', close);
+  document.getElementById('modal-backdrop')?.addEventListener('click', (e) => {
+    if (e.target.id === 'modal-backdrop') close();
+  });
+
+  document.getElementById('import-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const domain = document.getElementById('imp-domain').value;
+    const gradeRange = document.getElementById('imp-grade').value.trim() || '6–12';
+    const archetype = document.getElementById('imp-arch').value;
+    const lines = document
+      .getElementById('imp-titles')
+      .value.split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const customSummary = document.getElementById('imp-summary').value.trim();
+
+    if (!lines.length) return;
+    const template = PROJECTS.find((p) => p.archetype === archetype) || PROJECTS[0];
+
+    const created = lines.map((title, idx) => ({
+      ...template,
+      id: `custom-${Date.now()}-${idx}`,
+      title,
+      domain,
+      archetype,
+      gradeRange,
+      summary: customSummary || `${title} — K-12 hands-on ${domainLabel(domain)} build using ${template.components[1]?.name || 'Arduino Uno'} with interactive 3D simulation and wiring guide.`,
+    }));
+
+    state.customProjects = [...created, ...state.customProjects];
+    saveCustomProjects(state.customProjects);
+    const metricEl = document.getElementById('metric-projects');
+    if (metricEl) metricEl.textContent = String(allProjects().length);
+
+    renderCatalogGrid('studio-catalog-grid', state.filterDomain);
+    if (['robotics', 'ai', 'stem'].includes(state.view)) renderDomainSection(state.view);
+    close();
+    showToast(`Added ${created.length} project${created.length > 1 ? 's' : ''} to ${domainLabel(domain)}!`);
+  });
+}
+
+function bindShellEvents() {
+  document.getElementById('btn-home')?.addEventListener('click', () => switchView('studio'));
+  document.querySelectorAll('.nav-tab').forEach((btn) => {
+    btn.addEventListener('click', () => switchView(btn.dataset.view));
+  });
+  document.querySelectorAll('[data-jump-view]').forEach((card) => {
+    card.addEventListener('click', () => {
+      switchView(card.dataset.jumpView);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+  document.getElementById('btn-open-import')?.addEventListener('click', () => openImportModal('robotics'));
+
+  document.getElementById('prompt-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const promptVal = document.getElementById('prompt-input').value.trim();
+    const gradeVal = Number(document.getElementById('prompt-grade').value);
+    const domainVal = document.getElementById('prompt-domain').value;
+    state.prompt = promptVal;
+    state.grade = gradeVal;
+    state.domainHint = domainVal;
+    handlePromptGenerate(promptVal, gradeVal, domainVal);
+  });
+
+  document.querySelectorAll('.sugg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = btn.dataset.prompt;
+      document.getElementById('prompt-input').value = p;
+      handlePromptGenerate(p, Number(document.getElementById('prompt-grade').value), 'auto');
+    });
+  });
+
+  document.querySelectorAll('.bp-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.activeTab = btn.dataset.tab;
+      renderBlueprintBody();
+    });
+  });
+
+  document.querySelectorAll('.filter-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.filterDomain = btn.dataset.filter;
+      document.querySelectorAll('.filter-pill').forEach((x) => x.classList.toggle('active', x === btn));
+      renderCatalogGrid('studio-catalog-grid', state.filterDomain);
+    });
+  });
+
+  // 3D HUD controls
+  document.getElementById('hud-sim')?.addEventListener('click', (e) => {
+    state.simulating = !state.simulating;
+    viewer?.setSimulating(state.simulating);
+    e.currentTarget.classList.toggle('active', state.simulating);
+    e.currentTarget.textContent = state.simulating ? 'Pause Sim' : 'Play Sim';
+  });
+
+  document.getElementById('hud-wires')?.addEventListener('click', (e) => {
+    state.showWires = !state.showWires;
+    viewer?.setShowWires(state.showWires);
+    e.currentTarget.classList.toggle('active', state.showWires);
+  });
+
+  document.getElementById('hud-labels')?.addEventListener('click', (e) => {
+    state.showLabels = !state.showLabels;
+    viewer?.setShowLabels(state.showLabels);
+    e.currentTarget.classList.toggle('active', state.showLabels);
+  });
+
+  document.getElementById('hud-theme')?.addEventListener('click', (e) => {
+    state.darkStudio = !state.darkStudio;
+    viewer?.setDarkStudio(state.darkStudio);
+    document.getElementById('viewer-stage')?.classList.toggle('dark-studio', state.darkStudio);
+    e.currentTarget.classList.toggle('active', state.darkStudio);
+    e.currentTarget.textContent = state.darkStudio ? 'Light Studio' : 'Dark Studio';
+  });
+
+  document.getElementById('hud-zoom-in')?.addEventListener('click', () => viewer?.zoom(0.8));
+  document.getElementById('hud-zoom-out')?.addEventListener('click', () => viewer?.zoom(1.25));
+
+  document.getElementById('explode-slider')?.addEventListener('input', (e) => {
+    const val = Number(e.target.value);
+    state.explode = val;
+    document.getElementById('explode-val').textContent = `${val}%`;
+    viewer?.setExplode(val / 100);
+  });
+
+  document.querySelectorAll('.cam-btn').forEach((btn) => {
+    btn.addEventListener('click', () => viewer?.setCameraPreset(btn.dataset.cam));
+  });
+}
+
+renderShell();
+checkApiHealth();
