@@ -3580,3 +3580,117 @@ html[data-theme='dark'] .ai-block-preview {
   color: var(--aero);
   white-space: nowrap;
 }
+
+.hero-clean-sub {
+  margin: 6px 0 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+  max-width: 540px;
+}
+
+.viewer-bottom-bar {
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.viewer-bottom-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.catalog-more-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.roadmap-collapse {
+  margin-top: 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.roadmap-collapse summary {
+  cursor: pointer;
+  padding: 14px 18px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.roadmap-collapse summary::-webkit-details-marker {
+  display: none;
+}
+
+.roadmap-collapse summary::after {
+  content: 'Expand ▾';
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.roadmap-collapse[open] summary::after {
+  content: 'Collapse ▴';
+}
+
+.roadmap-collapse-body {
+  padding: 0 16px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.tutor-web-ref {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--aero);
+  font-size: 11.5px;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.tutor-web-ref:hover {
+  border-color: var(--aero);
+  background: var(--aero-soft);
+}
+
+.tutor-vid-empty {
+  padding: 16px;
+  border-radius: 10px;
+  border: 1px dashed var(--border);
+  background: var(--surface-muted);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+}
+
+.tutor-loading {
+  opacity: 0.85;
+  font-style: italic;
+}
+

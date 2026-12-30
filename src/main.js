@@ -100,6 +100,7 @@ const state = {
   filterDomain: 'all',
   filterAge: 'all',
   filterLevel: 'all',
+  showAllCatalog: false,
   modalOpen: false,
   viewerMounted: false,
   simulating: true,
@@ -175,7 +176,7 @@ function renderShell() {
           </span>
           <span class="brand-text">
             <span class="brand-name">StemCraft Lab</span>
-            <span class="brand-sub">K-12 Robotics · AI/ML · Aero · STEM</span>
+            <span class="brand-sub">K-12 STEM Studio</span>
           </span>
         </button>
 
@@ -183,17 +184,15 @@ function renderShell() {
           <button class="nav-tab active" data-view="studio" type="button">3D Studio</button>
           <button class="nav-tab" data-view="robotics" type="button"><span class="domain-dot robotics"></span>Robotics</button>
           <button class="nav-tab" data-view="ai" type="button"><span class="domain-dot ai"></span>AI / ML</button>
-          <button class="nav-tab" data-view="aero" type="button"><span class="domain-dot aero"></span>Aero &amp; Rocketry</button>
-          <button class="nav-tab" data-view="stem" type="button"><span class="domain-dot stem"></span>STEM Projects</button>
+          <button class="nav-tab" data-view="aero" type="button"><span class="domain-dot aero"></span>Aero</button>
+          <button class="nav-tab" data-view="stem" type="button"><span class="domain-dot stem"></span>STEM</button>
           <button class="nav-tab" data-view="curriculum" type="button">Curriculum</button>
         </nav>
 
         <div class="topbar-actions">
-          <span class="status-chip offline" id="api-status-chip"><span class="pulse"></span>Checking API…</span>
           <button class="btn btn-sm theme-toggle-btn" id="btn-theme-toggle" type="button" aria-label="Toggle dark mode">
             ${state.theme === 'dark' ? '☀️ Light' : '🌙 Dark'}
           </button>
-          <button class="btn btn-primary btn-sm" id="btn-open-import" type="button">+ Add / Import</button>
         </div>
       </div>
     </header>
@@ -203,14 +202,8 @@ function renderShell() {
       <section id="view-studio">
         <div class="hero-visual-banner">
           <div class="hero-visual-copy">
-            <h1>Build Robots, AI, Rockets &amp; Science in 3D!</h1>
-            <div class="hero-step-ribbon">
-              <span class="hero-step-chip">💡 1. Pick Idea</span>
-              <span class="hero-step-arrow">→</span>
-              <span class="hero-step-chip">🧊 2. Spin 3D</span>
-              <span class="hero-step-arrow">→</span>
-              <span class="hero-step-chip">🚀 3. Build It!</span>
-            </div>
+            <h1>Build Robots, AI, Rockets &amp; Science in 3D</h1>
+            <p class="hero-clean-sub">Pick a project or ask for any build — explore interactive 3D models, step-by-step wiring, and instant STEM doubt solving.</p>
             <div class="hero-metrics">
               <div class="metric-card">
                 <div class="metric-val" id="metric-projects">${allProjects().length}</div>
@@ -218,7 +211,7 @@ function renderShell() {
               </div>
               <div class="metric-card">
                 <div class="metric-val">78+</div>
-                <div class="metric-lbl">Syllabus Modules</div>
+                <div class="metric-lbl">Modules</div>
               </div>
               <div class="metric-card">
                 <div class="metric-val">G1–G12</div>
@@ -227,7 +220,7 @@ function renderShell() {
             </div>
           </div>
           <div class="hero-art-wrap">
-            <img src="./images/hero_kids_lab.jpg" alt="K-12 maker workbench with rover, solar panel, smart plant, and Arduino" />
+            <img src="./images/hero_kids_lab.jpg" alt="Students building an Arduino robotics rover at a classroom workbench" />
           </div>
         </div>
 
@@ -240,7 +233,7 @@ function renderShell() {
               <input
                 id="prompt-input"
                 type="text"
-                placeholder="Try: 'water bottle rocket', 'FT-Tiny Trainer RC plane', 'navigation rover', 'AI vision camera'…"
+                placeholder="Describe any project e.g. 'navigation rover', 'plant monitoring system', 'water rocket'…"
                 value="${esc(state.prompt)}"
                 aria-label="Project prompt"
               />
@@ -262,13 +255,13 @@ function renderShell() {
             </select>
 
             <button class="btn btn-primary prompt-submit" id="btn-generate" type="submit">
-              Build Blueprint
+              Build 3D
             </button>
           </div>
 
           <div class="prompt-suggestions">
             <span class="sugg-label">Try:</span>
-            ${PROMPT_SUGGESTIONS.map((s) => `<button type="button" class="sugg-btn" data-prompt="${esc(s)}">${esc(s)}</button>`).join('')}
+            ${PROMPT_SUGGESTIONS.slice(0, 4).map((s) => `<button type="button" class="sugg-btn" data-prompt="${esc(s)}">${esc(s)}</button>`).join('')}
           </div>
         </form>
 
@@ -302,30 +295,26 @@ function renderShell() {
               </div>
             </div>
 
-            <div class="inspector-bar">
+            <div class="viewer-bottom-bar">
               <div class="inspector-left" id="inspector-info">
                 <span class="inspector-kicker">3D Part Inspector</span>
                 <span class="inspector-name">Click any component on the model</span>
-                <span class="inspector-desc">Inspect pins, role, and voltage or hover a row in Connections to trace its exact wire.</span>
+                <span class="inspector-desc">Inspect pins, role, and voltage or trace wires.</span>
               </div>
-              <div class="explode-control">
-                <label for="explode-slider">Explode</label>
-                <input id="explode-slider" type="range" min="0" max="100" value="0" />
-                <span id="explode-val" style="font-family:var(--font-mono);width:32px;text-align:right;">0%</span>
+              <div class="viewer-bottom-controls">
+                <div class="explode-control">
+                  <label for="explode-slider">Explode</label>
+                  <input id="explode-slider" type="range" min="0" max="100" value="0" />
+                  <span id="explode-val" style="font-family:var(--font-mono);width:32px;text-align:right;">0%</span>
+                </div>
+                <div class="cam-group">
+                  <button class="cam-btn" data-cam="iso" type="button">Iso</button>
+                  <button class="cam-btn" data-cam="top" type="button">Top</button>
+                  <button class="cam-btn" data-cam="wiring" type="button">Wiring</button>
+                  <button class="cam-btn" data-cam="reset" type="button">Reset</button>
+                  <span class="cam-lbl" id="archetype-badge">Rover</span>
+                </div>
               </div>
-            </div>
-
-            <div class="camera-bar">
-              <div class="cam-group">
-                <span class="cam-lbl">View:</span>
-                <button class="cam-btn" data-cam="iso" type="button">Iso</button>
-                <button class="cam-btn" data-cam="top" type="button">Top</button>
-                <button class="cam-btn" data-cam="front" type="button">Front</button>
-                <button class="cam-btn" data-cam="side" type="button">Side</button>
-                <button class="cam-btn" data-cam="wiring" type="button">Wiring Close-up</button>
-                <button class="cam-btn" data-cam="reset" type="button">Reset</button>
-              </div>
-              <span class="cam-lbl" id="archetype-badge">3D Assembly: Rover</span>
             </div>
           </div>
 
@@ -342,23 +331,24 @@ function renderShell() {
           </aside>
         </div>
 
-        <!-- 4 Illustrated Track World Cards -->
+        <!-- 4 Real-Photo Track World Cards -->
         <div class="section-head">
           <div>
-            <h2>Pick Your Lab World</h2>
-            <p style="font-size:13px;">Jump into Robotics, AI / ML, Aero &amp; Rocketry, or STEM projects.</p>
+            <h2>Explore Labs &amp; Projects</h2>
+            <p style="font-size:13px;">Choose a subject lab or filter featured builds by age and skill.</p>
           </div>
           <div class="filter-bar">
             <button class="filter-pill active" data-filter="all" type="button">All</button>
             <button class="filter-pill" data-filter="robotics" type="button">Robotics</button>
             <button class="filter-pill" data-filter="ai" type="button">AI / ML</button>
-            <button class="filter-pill" data-filter="aero" type="button">Aero &amp; Rocketry</button>
+            <button class="filter-pill" data-filter="aero" type="button">Aero</button>
             <button class="filter-pill" data-filter="stem" type="button">STEM</button>
+            <button class="btn btn-primary btn-sm" id="btn-open-import" type="button">+ Add Project</button>
           </div>
         </div>
         <div class="track-showcase">
           <button type="button" class="track-world-card" data-jump-view="robotics">
-            <img class="track-world-img" src="./images/track_robotics.jpg" alt="Robotics rover and arm illustration" />
+            <img class="track-world-img" src="./images/track_robotics.jpg" alt="4WD Arduino robotics rover with ultrasonic sensor on classroom bench" />
             <div class="track-world-foot">
               <div>
                 <div class="track-world-title">🤖 Robotics Lab</div>
@@ -368,7 +358,7 @@ function renderShell() {
             </div>
           </button>
           <button type="button" class="track-world-card" data-jump-view="ai">
-            <img class="track-world-img" src="./images/track_ai.jpg" alt="AI camera and neural nodes illustration" />
+            <img class="track-world-img" src="./images/track_ai.jpg" alt="Students testing AI vision camera tracking colored blocks" />
             <div class="track-world-foot">
               <div>
                 <div class="track-world-title">🧠 AI / ML Lab</div>
@@ -378,7 +368,7 @@ function renderShell() {
             </div>
           </button>
           <button type="button" class="track-world-card" data-jump-view="aero">
-            <img class="track-world-img" src="./images/track_aero.jpg" alt="Model rocket, water bottle rocket, RC glider and flight computer illustration" />
+            <img class="track-world-img" src="./images/track_aero.jpg" alt="Students preparing model rocket and foamboard RC airplane outdoors" />
             <div class="track-world-foot">
               <div>
                 <div class="track-world-title">🚀 Aero &amp; Rocketry</div>
@@ -388,7 +378,7 @@ function renderShell() {
             </div>
           </button>
           <button type="button" class="track-world-card" data-jump-view="stem">
-            <img class="track-world-img" src="./images/track_stem.jpg" alt="Solar panel, smart plant, and wind turbine illustration" />
+            <img class="track-world-img" src="./images/track_stem.jpg" alt="Smart potted plant monitoring setup with soil moisture sensor, Arduino, and solar panel" />
             <div class="track-world-foot">
               <div>
                 <div class="track-world-title">🌱 STEM Science</div>
@@ -400,6 +390,7 @@ function renderShell() {
         </div>
         <div id="studio-age-level-filters" style="margin-top:16px;"></div>
         <div class="project-grid" id="studio-catalog-grid" style="margin-top:12px;"></div>
+        <div id="studio-catalog-more" class="catalog-more-row"></div>
       </section>
 
       <!-- Dedicated Section Views -->
@@ -480,14 +471,11 @@ function renderWorkbenchHeader() {
         <span class="domain-tag ${p.domain}">${domainLabel(p.domain)}</span>
         <span class="meta-pill">Grade ${p.activeGrade} (${esc(p.gradeTier.short)})</span>
         <span class="meta-pill">${esc(p.difficulty)}</span>
-        <span class="meta-pill">${esc(p.buildTime)}</span>
-        <span class="meta-pill">₹${p.costInr.toLocaleString()} / ~$${p.costUsd}</span>
       </div>
       <h2 class="wb-title">${esc(p.title)}</h2>
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-      <button class="btn btn-sm" id="btn-wb-doubt" type="button">💬 Ask Doubt</button>
-      <button class="btn btn-sm" id="btn-wb-videos" type="button">🎬 Top 5 Videos</button>
+      <button class="btn btn-sm" id="btn-wb-videos" type="button">🎬 Watch Videos</button>
       <div class="wb-grade-switcher">
         <label for="wb-grade-select">Adapt Grade</label>
         <select id="wb-grade-select">
@@ -501,12 +489,9 @@ function renderWorkbenchHeader() {
   `;
   const archBadge = document.getElementById('archetype-badge');
   if (archBadge) {
-    archBadge.textContent = `3D Assembly: ${p.archetype.charAt(0).toUpperCase() + p.archetype.slice(1)}`;
+    archBadge.textContent = p.archetype.charAt(0).toUpperCase() + p.archetype.slice(1);
   }
 
-  document.getElementById('btn-wb-doubt')?.addEventListener('click', () => {
-    tutorCtrl?.openTab('doubt');
-  });
   document.getElementById('btn-wb-videos')?.addEventListener('click', () => {
     tutorCtrl?.openTab('videos', p.title);
   });
@@ -895,15 +880,34 @@ function renderCatalogGrid(containerId, domainFilter = 'all') {
   const list = allProjects().filter(
     (p) => (domainFilter === 'all' || p.domain === domainFilter) && matchesAgeAndLevel(p)
   );
+  const isStudioHome = containerId === 'studio-catalog-grid';
+  const visible = isStudioHome && !state.showAllCatalog && list.length > 6 ? list.slice(0, 6) : list;
+
   el.innerHTML =
-    list.length > 0
-      ? list.map(renderProjectCardHtml).join('')
+    visible.length > 0
+      ? visible.map(renderProjectCardHtml).join('')
       : `<div style="grid-column:1/-1;padding:28px;text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:14px;color:var(--ink-secondary);">No projects match <strong>${esc(state.filterAge)}</strong> · <strong>${esc(state.filterLevel)}</strong>. Tap <em>All Ages</em> or <em>All Levels</em> above to reset.</div>`;
   el.querySelectorAll('[data-open-project]').forEach((card) => {
     card.addEventListener('click', () => {
       openProjectInStudio(card.dataset.openProject);
     });
   });
+
+  if (isStudioHome) {
+    const moreWrap = document.getElementById('studio-catalog-more');
+    if (moreWrap) {
+      moreWrap.innerHTML =
+        list.length > 6
+          ? `<button type="button" class="btn btn-sm" id="btn-toggle-catalog">
+               ${state.showAllCatalog ? `Show Fewer Projects ↑` : `Show All ${list.length} Projects ↓`}
+             </button>`
+          : '';
+      document.getElementById('btn-toggle-catalog')?.addEventListener('click', () => {
+        state.showAllCatalog = !state.showAllCatalog;
+        renderCatalogGrid(containerId, domainFilter);
+      });
+    }
+  }
 }
 
 function renderRoboticsSyllabusPanel(containerId) {
@@ -940,8 +944,6 @@ function renderRoboticsSyllabusPanel(containerId) {
           <div class="syllabus-bar"><div class="syllabus-bar-fill" style="width:${pct}%;"></div></div>
         </div>
       </div>
-
-      <img class="journey-banner-img" src="./images/robotics_journey.jpg" alt="Visual stepping-stone journey map for the 50-class robotics curriculum" />
 
       ${renderUnitJourneyCards(ROBOTICS_EXPLORER_SYLLABUS, state.doneClasses, state.syllabusGroup)}
 
@@ -1102,9 +1104,18 @@ function renderDomainSection(domainKey) {
     ${domainKey === 'ai' ? `<div id="ai-lab-slot"></div>` : ''}
     ${domainKey === 'aero' ? `<div id="aero-lab-slot"></div>` : ''}
     <div class="project-grid" id="grid-${domainKey}"></div>
-    ${domainKey === 'robotics' ? '<div id="robotics-syllabus-slot"></div>' : ''}
-    ${domainKey === 'ai' ? '<div id="ai-syllabus-slot"></div>' : ''}
-    ${domainKey === 'aero' ? '<div id="aero-syllabus-slot"></div>' : ''}
+    ${
+      domainKey === 'robotics' || domainKey === 'ai' || domainKey === 'aero'
+        ? `<details class="roadmap-collapse">
+             <summary>📋 View Full Module Roadmap &amp; Class Checklist</summary>
+             <div class="roadmap-collapse-body">
+               ${domainKey === 'robotics' ? '<div id="robotics-syllabus-slot"></div>' : ''}
+               ${domainKey === 'ai' ? '<div id="ai-syllabus-slot"></div>' : ''}
+               ${domainKey === 'aero' ? '<div id="aero-syllabus-slot"></div>' : ''}
+             </div>
+           </details>`
+        : ''
+    }
   `;
 
   const syncDomainMechanics = () => {

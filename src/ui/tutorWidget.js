@@ -1,4 +1,4 @@
-import { recommendTop5Videos, solveStudentDoubt } from '../data/stemTutor.js';
+import { recommendVideos, resolveStudentDoubt } from '../data/stemTutor.js';
 
 function esc(s) {
   return String(s ?? '')
@@ -209,20 +209,122 @@ function renderDotsVisual(visualType, elecMode = 'electrons', voltage = 5) {
       </div>`;
   }
 
-  // Mechanics / Simple Machines dots (Seesaw / Lever Force Dots)
+  if (visualType === 'i2c') {
+    const sdaOut = 'M 106 58 L 236 58';
+    const sdaIn = 'M 236 66 L 106 66';
+    const sclPulse = 'M 106 102 L 236 102';
+    return `
+      <div class="tutor-visual-box">
+        <svg viewBox="0 0 360 152" width="100%" height="152" class="mech-svg" aria-label="Animated I2C SDA and SCL bus dots">
+          <rect x="0" y="0" width="360" height="152" rx="10" class="mech-svg-bg" fill="#f8fafc"/>
+          <!-- Controller Master -->
+          <rect x="18" y="34" width="88" height="88" rx="8" fill="#1e293b"/>
+          <text x="62" y="72" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">Controller</text>
+          <text x="62" y="88" text-anchor="middle" font-size="9.5" font-weight="700" fill="#38bdf8">Master (A4/A5)</text>
+          <!-- Bus Wires -->
+          <line x1="106" y1="62" x2="236" y2="62" stroke="#bae6fd" stroke-width="5" stroke-linecap="round"/>
+          <line x1="106" y1="102" x2="236" y2="102" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+          <text x="171" y="48" text-anchor="middle" font-size="10" font-weight="800" fill="#0284c7">SDA (Address + Data Bits)</text>
+          <text x="171" y="122" text-anchor="middle" font-size="10" font-weight="800" fill="#b45309">SCL (Shared Clock Ticks)</text>
+          <!-- Slaves on same 2 wires -->
+          <rect x="236" y="28" width="108" height="42" rx="7" fill="#0f766e"/>
+          <text x="290" y="47" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">OLED Screen</text>
+          <text x="290" y="61" text-anchor="middle" font-size="9.5" font-weight="700" fill="#a7f3d0">Addr 0x3C</text>
+          <rect x="236" y="84" width="108" height="42" rx="7" fill="#1d5fd6"/>
+          <text x="290" y="103" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">BMP280 Sensor</text>
+          <text x="290" y="117" text-anchor="middle" font-size="9.5" font-weight="700" fill="#bfdbfe">Addr 0x76</text>
+          <!-- Animated Bus Dots -->
+          ${[0, 0.55, 1.1]
+            .map(
+              (d) => `
+            <circle r="5" fill="#0284c7"><animateMotion dur="1.65s" begin="-${d}s" repeatCount="indefinite" path="${sdaOut}"/></circle>
+            <circle r="4.5" fill="#16a34a"><animateMotion dur="1.65s" begin="-${d + 0.8}s" repeatCount="indefinite" path="${sdaIn}"/></circle>
+            <circle r="4.5" fill="#f59e0b"><animateMotion dur="0.9s" begin="-${d}s" repeatCount="indefinite" path="${sclPulse}"/></circle>`
+            )
+            .join('')}
+          <text x="180" y="142" text-anchor="middle" font-size="10" font-weight="700" fill="#0f766e">2 Shared Wires Talk to 100+ Devices by Address!</text>
+        </svg>
+      </div>`;
+  }
+
+  if (visualType === 'plant') {
+    const drySignal = 'M 94 74 L 166 74';
+    const relaySignal = 'M 228 74 L 274 74';
+    const waterArc = 'M 294 98 Q 200 132 72 96';
+    return `
+      <div class="tutor-visual-box">
+        <svg viewBox="0 0 360 152" width="100%" height="152" class="mech-svg" aria-label="Animated smart plant monitoring dots">
+          <rect x="0" y="0" width="360" height="152" rx="10" class="mech-svg-bg" fill="#f8fafc"/>
+          <!-- Potted Plant + Sensor -->
+          <rect x="22" y="54" width="72" height="46" rx="8" fill="#92400e"/>
+          <path d="M 58 54 Q 44 26 30 34 Q 44 48 58 54 Z" fill="#16a34a"/>
+          <path d="M 58 54 Q 72 22 86 32 Q 72 48 58 54 Z" fill="#22c55e"/>
+          <text x="58" y="81" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fde68a">Moisture Probe</text>
+          <!-- Controller -->
+          <rect x="166" y="48" width="62" height="52" rx="8" fill="#1e293b"/>
+          <text x="197" y="72" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">MCU</text>
+          <text x="197" y="86" text-anchor="middle" font-size="9" font-weight="700" fill="#38bdf8">Read A0</text>
+          <!-- Relay + Pump -->
+          <rect x="274" y="48" width="66" height="52" rx="8" fill="#0284c7"/>
+          <text x="307" y="72" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">Relay</text>
+          <text x="307" y="86" text-anchor="middle" font-size="9" font-weight="700" fill="#e0f2fe">+ Pump</text>
+          <line x1="94" y1="74" x2="166" y2="74" stroke="#cbd5e1" stroke-width="4"/>
+          <line x1="228" y1="74" x2="274" y2="74" stroke="#cbd5e1" stroke-width="4"/>
+          <path d="${waterArc}" fill="none" stroke="#bae6fd" stroke-width="3" stroke-dasharray="4 4"/>
+          ${[0, 0.55, 1.1]
+            .map(
+              (d) => `
+            <circle r="5" fill="#f59e0b"><animateMotion dur="1.5s" begin="-${d}s" repeatCount="indefinite" path="${drySignal}"/></circle>
+            <circle r="5" fill="#16a34a"><animateMotion dur="1.2s" begin="-${d}s" repeatCount="indefinite" path="${relaySignal}"/></circle>
+            <circle r="5" fill="#0ea5e9"><animateMotion dur="1.8s" begin="-${d}s" repeatCount="indefinite" path="${waterArc}"/></circle>`
+            )
+            .join('')}
+          <text x="180" y="24" text-anchor="middle" font-size="10" font-weight="800" fill="#15803d">Dry Reading Dots → Controller → Water Pump Loop!</text>
+        </svg>
+      </div>`;
+  }
+
+  if (visualType === 'lever' || visualType === 'mechanics') {
+    return `
+      <div class="tutor-visual-box">
+        <svg viewBox="0 0 360 144" width="100%" height="144" class="mech-svg" aria-label="Animated lever force dots">
+          <rect x="0" y="0" width="360" height="144" rx="10" class="mech-svg-bg" fill="#f8fafc"/>
+          <polygon points="155,118 175,84 195,118" fill="#1d5fd6"/>
+          <line x1="60" y1="84" x2="310" y2="84" stroke="#d94826" stroke-width="8" stroke-linecap="round"/>
+          <rect x="112" y="54" width="30" height="26" rx="4" fill="#0f766e"/>
+          <text x="127" y="71" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">2 kg</text>
+          <circle cx="292" cy="64" r="10" fill="#f59e0b"/>
+          <text x="292" y="46" text-anchor="middle" font-size="10" font-weight="800" fill="#b45309">Small Effort Dots</text>
+          <circle r="5.5" fill="#16a34a"><animateMotion dur="1.6s" repeatCount="indefinite" path="M 292 48 L 292 84"/></circle>
+          <circle r="5.5" fill="#0f766e"><animateMotion dur="1.6s" repeatCount="indefinite" path="M 127 78 L 127 42"/></circle>
+          <text x="180" y="135" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d5fd6">Far from Fulcrum = Less Force Needed!</text>
+        </svg>
+      </div>`;
+  }
+
+  // Generic Input -> Controller -> Output signal dots ('flow')
+  const flowLeft = 'M 94 74 L 148 74';
+  const flowRight = 'M 212 74 L 266 74';
   return `
     <div class="tutor-visual-box">
-      <svg viewBox="0 0 360 144" width="100%" height="144" class="mech-svg" aria-label="Animated lever force dots">
-        <rect x="0" y="0" width="360" height="144" rx="10" class="mech-svg-bg" fill="#f8fafc"/>
-        <polygon points="155,118 175,84 195,118" fill="#1d5fd6"/>
-        <line x1="60" y1="84" x2="310" y2="84" stroke="#d94826" stroke-width="8" stroke-linecap="round"/>
-        <rect x="112" y="54" width="30" height="26" rx="4" fill="#0f766e"/>
-        <text x="127" y="71" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">2 kg</text>
-        <circle cx="292" cy="64" r="10" fill="#f59e0b"/>
-        <text x="292" y="46" text-anchor="middle" font-size="10" font-weight="800" fill="#b45309">Small Effort Dots</text>
-        <circle r="5.5" fill="#16a34a"><animateMotion dur="1.6s" repeatCount="indefinite" path="M 292 48 L 292 84"/></circle>
-        <circle r="5.5" fill="#0f766e"><animateMotion dur="1.6s" repeatCount="indefinite" path="M 127 78 L 127 42"/></circle>
-        <text x="180" y="135" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d5fd6">Far from Fulcrum = Less Force Needed!</text>
+      <svg viewBox="0 0 360 140" width="100%" height="140" class="mech-svg" aria-label="Animated system signal flow dots">
+        <rect x="0" y="0" width="360" height="140" rx="10" class="mech-svg-bg" fill="#f8fafc"/>
+        <rect x="20" y="46" width="74" height="56" rx="8" fill="#0284c7"/>
+        <text x="57" y="78" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">INPUT</text>
+        <rect x="148" y="42" width="64" height="64" rx="10" fill="#1e293b"/>
+        <text x="180" y="78" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">LOGIC</text>
+        <rect x="266" y="46" width="74" height="56" rx="8" fill="#16a34a"/>
+        <text x="303" y="78" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fff">ACTION</text>
+        <line x1="94" y1="74" x2="148" y2="74" stroke="#cbd5e1" stroke-width="5"/>
+        <line x1="212" y1="74" x2="266" y2="74" stroke="#cbd5e1" stroke-width="5"/>
+        ${[0, 0.55, 1.1]
+          .map(
+            (d) => `
+          <circle r="5.5" fill="#38bdf8"><animateMotion dur="1.4s" begin="-${d}s" repeatCount="indefinite" path="${flowLeft}"/></circle>
+          <circle r="5.5" fill="#facc15"><animateMotion dur="1.4s" begin="-${d + 0.45}s" repeatCount="indefinite" path="${flowRight}"/></circle>`
+          )
+          .join('')}
+        <text x="180" y="128" text-anchor="middle" font-size="10" font-weight="700" fill="#1d5fd6">Sense Data Dots → Process Rules → Real-World Action!</text>
       </svg>
     </div>`;
 }
@@ -254,6 +356,7 @@ export function mountStemTutorWidget({ getActiveProject, getGrade }) {
     tab: 'doubt', // doubt | videos
     useLiveAi: false,
     loadingAi: false,
+    loadingText: 'Searching STEM knowledge & preparing dot visual…',
     elecMode: 'electrons',
     elecVolt: 5,
     videoQuery: '',
@@ -263,9 +366,9 @@ export function mountStemTutorWidget({ getActiveProject, getGrade }) {
         role: 'bot',
         title: 'Hi! I am your StemCraft Tutor 👋',
         answer:
-          'Ask any science, robotics, aero, or electronics doubt — I will explain it simply for your grade, show **moving dots & flow visuals**, and pick the **Top 5 YouTube videos** you can play right here!',
-        analogy: 'Try asking: "How do electrons move?" or "How does ultrasonic distance work?"',
-        socraticCheck: 'What are you curious about right now?',
+          'Ask any specific topic (like **I2C communication**, **plant monitoring system**, or **how electrons move**) or ask about the **open 3D project** — I will explain it clearly with **moving dot visuals** and find relevant **YouTube videos**!',
+        analogy: 'Specific questions fetch live STEM facts; "help me with this project" zooms in on your active 3D build.',
+        socraticCheck: 'What topic or project doubt can we solve right now?',
         visualType: 'electrons',
         videoQuery: 'navigation rover ultrasonic arduino',
       },
@@ -280,19 +383,19 @@ export function mountStemTutorWidget({ getActiveProject, getGrade }) {
   function renderVideosPanel() {
     const query = getProjectVideoSeed();
     const proj = getActiveProject?.();
-    const top5 = recommendTop5Videos(query, proj);
-    const activeVid = top5.find((v) => v.id === ui.playingVideoId) || top5[0];
+    const matches = recommendVideos(query, proj);
+    const activeVid = matches.find((v) => v.id === ui.playingVideoId) || matches[0];
     if (activeVid) ui.playingVideoId = activeVid.id;
 
     return `
       <div class="tutor-videos-pane">
         <form id="tutor-video-search-form" class="tutor-search-row">
-          <input id="tutor-video-query" type="search" value="${esc(ui.videoQuery)}" placeholder="Search topic e.g. 'navigation robot', 'electrons', 'water rocket'…" aria-label="Search recommended STEM videos" />
-          <button type="submit" class="btn btn-sm btn-primary">Top 5 →</button>
+          <input id="tutor-video-query" type="search" value="${esc(ui.videoQuery)}" placeholder="Search topic e.g. 'plant monitoring system', 'I2C', 'rover'…" aria-label="Search recommended STEM videos" />
+          <button type="submit" class="btn btn-sm btn-primary">Search</button>
         </form>
 
         <div class="tutor-quick-chips">
-          ${['Navigation robot', 'How electrons move', 'Water bottle rocket', 'Simple machines', 'Neural network']
+          ${['Plant monitoring system', 'I2C communication', 'Navigation robot', 'How electrons move', 'Water rocket']
             .map((t) => `<button type="button" class="exp-chip" data-vid-chip="${esc(t)}">${esc(t)}</button>`)
             .join('')}
         </div>
@@ -313,25 +416,33 @@ export function mountStemTutorWidget({ getActiveProject, getGrade }) {
                    <span>${esc(activeVid.channel)} · ${esc(activeVid.badge)}</span>
                  </div>
                </div>`
-            : ''
+            : `<div class="tutor-vid-empty">
+                 <strong>No curated video matched "${esc(ui.videoQuery || query)}".</strong>
+                 <p>Try searching a broader topic like <strong>Plant monitoring system</strong>, <strong>I2C communication</strong>, <strong>Navigation rover</strong>, or open live results:</p>
+                 <a class="btn btn-sm btn-primary" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=${encodeURIComponent(ui.videoQuery || query)}">Search on YouTube ↗</a>
+               </div>`
         }
 
-        <div class="tutor-vid-list">
-          ${top5
-            .map(
-              (v, idx) => `
-            <button type="button" class="tutor-vid-item ${v.id === activeVid?.id ? 'active' : ''}" data-play-vid="${esc(v.id)}">
-              <span class="tutor-vid-rank">#${idx + 1}</span>
-              <div class="tutor-vid-info">
-                <div class="tutor-vid-title">${esc(v.title)}</div>
-                <div class="tutor-vid-sub">${esc(v.channel)} · <span class="tutor-vid-badge">${esc(v.badge)}</span></div>
-                <div class="tutor-vid-why">${esc(v.why)}</div>
-              </div>
-              <span class="tutor-vid-play">${v.id === activeVid?.id ? 'Playing ▶' : 'Watch ▶'}</span>
-            </button>`
-            )
-            .join('')}
-        </div>
+        ${
+          matches.length
+            ? `<div class="tutor-vid-list">
+                ${matches
+                  .map(
+                    (v, idx) => `
+                  <button type="button" class="tutor-vid-item ${v.id === activeVid?.id ? 'active' : ''}" data-play-vid="${esc(v.id)}">
+                    <span class="tutor-vid-rank">${idx + 1}</span>
+                    <div class="tutor-vid-info">
+                      <div class="tutor-vid-title">${esc(v.title)}</div>
+                      <div class="tutor-vid-sub">${esc(v.channel)} · <span class="tutor-vid-badge">${esc(v.badge)}</span></div>
+                      <div class="tutor-vid-why">${esc(v.why)}</div>
+                    </div>
+                    <span class="tutor-vid-play">${v.id === activeVid?.id ? 'Playing ▶' : 'Watch ▶'}</span>
+                  </button>`
+                  )
+                  .join('')}
+              </div>`
+            : ''
+        }
       </div>
     `;
   }
@@ -342,18 +453,18 @@ export function mountStemTutorWidget({ getActiveProject, getGrade }) {
         <div class="tutor-mode-bar">
           <span class="age-pill">Grade ${getGrade?.() || 8} Mode</span>
           <div class="exp-toggles">
-            <button type="button" class="exp-tab ${!ui.useLiveAi ? 'active' : ''}" data-tutor-engine="instant">⚡ Instant Tutor (Free)</button>
+            <button type="button" class="exp-tab ${!ui.useLiveAi ? 'active' : ''}" data-tutor-engine="instant">⚡ Smart Tutor (Free)</button>
             <button type="button" class="exp-tab ${ui.useLiveAi ? 'active' : ''}" data-tutor-engine="puter">✨ Live AI (Free)</button>
           </div>
         </div>
 
         <div class="tutor-quick-chips">
           ${[
+            '🔌 What is I2C communication?',
+            '🌱 Plant monitoring system',
             '⚡ How do electrons move?',
-            '📡 How does ultrasonic distance work?',
-            '⚙️ How does PWM control speed?',
-            '🚀 Why must CG be ahead of CP?',
-            '🧠 How do neural networks learn?',
+            '📡 Ultrasonic distance',
+            '🛠️ Help me with this project',
           ]
             .map((q) => `<button type="button" class="exp-chip" data-ask-chip="${esc(q)}">${esc(q)}</button>`)
             .join('')}
@@ -371,16 +482,24 @@ export function mountStemTutorWidget({ getActiveProject, getGrade }) {
                   <div class="tutor-bot-text">${formatSimpleMd(m.answer)}</div>
                   ${m.analogy ? `<div class="tutor-analogy">💡 <strong>Analogy:</strong> ${formatSimpleMd(m.analogy)}</div>` : ''}
                   ${renderDotsVisual(m.visualType, ui.elecMode, ui.elecVolt)}
+                  ${
+                    m.webRef
+                      ? `<a class="tutor-web-ref" href="${esc(m.webRef.url)}" target="_blank" rel="noopener noreferrer">
+                           <span>📖 <strong>${esc(m.webRef.source)}:</strong> ${esc(m.webRef.title)}</span>
+                           <span>Open ↗</span>
+                         </a>`
+                      : ''
+                  }
                   ${m.socraticCheck ? `<div class="tutor-check">🤔 <strong>Think Check:</strong> ${formatSimpleMd(m.socraticCheck)}</div>` : ''}
-                  <button type="button" class="btn btn-sm tutor-jump-vids" data-jump-vidq="${esc(m.videoQuery)}">🎬 Watch Top 5 Videos on This →</button>
+                  <button type="button" class="btn btn-sm tutor-jump-vids" data-jump-vidq="${esc(m.videoQuery)}">🎬 Watch Related Videos →</button>
                 </div>`;
             })
             .join('')}
-          ${ui.loadingAi ? `<div class="tutor-msg bot">Thinking with Khanmigo Tutor…</div>` : ''}
+          ${ui.loadingAi ? `<div class="tutor-msg bot tutor-loading">${esc(ui.loadingText)}</div>` : ''}
         </div>
 
         <form id="tutor-doubt-form" class="tutor-search-row">
-          <input id="tutor-doubt-input" type="text" placeholder="Ask any doubt (e.g. 'direction of electrons', 'why resistor?')…" aria-label="Ask your STEM doubt" required />
+          <input id="tutor-doubt-input" type="text" placeholder="Ask e.g. 'I2C communication', 'plant monitoring system', or 'help me'…" aria-label="Ask your STEM doubt" required />
           <button type="submit" class="btn btn-sm btn-primary" ${ui.loadingAi ? 'disabled' : ''}>Ask →</button>
         </form>
       </div>
@@ -389,21 +508,25 @@ export function mountStemTutorWidget({ getActiveProject, getGrade }) {
 
   async function submitDoubt(questionText) {
     const q = questionText.trim();
-    if (!q) return;
+    if (!q || ui.loadingAi) return;
     const grade = getGrade?.() || 8;
     const proj = getActiveProject?.();
 
     ui.messages.push({ role: 'user', text: q });
-    const instant = solveStudentDoubt(q, grade, proj);
-    ui.videoQuery = instant.videoQuery;
+    ui.loadingAi = true;
+    ui.loadingText = ui.useLiveAi
+      ? 'Searching live STEM knowledge & AI Tutor…'
+      : 'Looking up STEM knowledge & preparing dot visual…';
+    render();
+
+    const instant = await resolveStudentDoubt(q, grade, proj);
+    ui.videoQuery = instant.videoQuery || q;
 
     if (ui.useLiveAi) {
-      ui.loadingAi = true;
-      render();
       const loaded = await ensurePuterLoaded();
       if (loaded && window.puter?.ai?.chat) {
         try {
-          const sys = `You are a warm Khanmigo-style K-12 STEM Tutor for a Grade ${grade} student working on "${proj?.title || 'STEM project'}". Answer in max 3 short bullet-free sentences using simple everyday words, then end with 1 short Socratic check question.`;
+          const sys = `You are a warm Khanmigo-style K-12 STEM Tutor for a Grade ${grade} student. Active 3D project on screen: "${proj?.title || 'STEM project'}". ONLY talk about the active 3D project if the student explicitly asks about "this project" or asks vaguely; otherwise answer the exact topic asked (${q}). Reply in max 3 clear short sentences + 1 Socratic check question.`;
           const res = await window.puter.ai.chat(`${sys}\n\nStudent question: ${q}`);
           const text = typeof res === 'string' ? res : res?.message?.content || res?.text || instant.answer;
           ui.messages.push({
@@ -411,43 +534,44 @@ export function mountStemTutorWidget({ getActiveProject, getGrade }) {
             title: `Live AI Tutor · Grade ${grade}`,
             answer: text,
             analogy: instant.analogy,
-            socraticCheck: 'Try testing the animated dots above to see it in motion!',
+            socraticCheck: 'Look at the animated dots above — what changes if a signal stops?',
             visualType: instant.visualType,
-            videoQuery: q,
+            videoQuery: instant.videoQuery || q,
+            webRef: instant.webRef,
           });
           ui.loadingAi = false;
           render();
           return;
         } catch {
-          // fall back gracefully to instant STEM tutor
+          // fall back gracefully to instant + web STEM tutor
         }
       }
-      ui.loadingAi = false;
     }
 
+    ui.loadingAi = false;
     ui.messages.push({ role: 'bot', ...instant });
     render();
   }
 
   function render() {
     root.innerHTML = `
-      <button type="button" class="tutor-fab" id="tutor-fab-btn" aria-label="Open Doubt Solver & Top 5 Videos">
-        💬 Doubt Solver &amp; Top 5 Videos
+      <button type="button" class="tutor-fab" id="tutor-fab-btn" aria-label="Open Doubt Solver & Video Search">
+        💬 Doubt Solver &amp; Videos
       </button>
 
       ${
         ui.open
-          ? `<div class="tutor-drawer" role="dialog" aria-label="StemCraft Doubt Solver and Video Recommender">
+          ? `<div class="tutor-drawer" role="dialog" aria-label="StemCraft Doubt Solver and Video Search">
                <div class="tutor-drawer-head">
                  <div>
                    <strong>🤖 StemCraft Tutor</strong>
-                   <span class="tutor-drawer-sub">Dots Visuals · Socratic Help · Top 5 Videos</span>
+                   <span class="tutor-drawer-sub">Dot Visuals · Smart Doubt Help · Video Search</span>
                  </div>
                  <button type="button" class="btn btn-sm" id="tutor-close-btn">✕ Close</button>
                </div>
                <div class="tutor-tabs-bar">
                  <button type="button" class="bp-tab ${ui.tab === 'doubt' ? 'active' : ''}" data-tutor-tab="doubt">🧠 Doubt Solver</button>
-                 <button type="button" class="bp-tab ${ui.tab === 'videos' ? 'active' : ''}" data-tutor-tab="videos">🎬 Top 5 Videos</button>
+                 <button type="button" class="bp-tab ${ui.tab === 'videos' ? 'active' : ''}" data-tutor-tab="videos">🎬 Watch Videos</button>
                </div>
                <div class="tutor-drawer-body">
                  ${ui.tab === 'doubt' ? renderDoubtPanel() : renderVideosPanel()}
@@ -511,8 +635,8 @@ export function mountStemTutorWidget({ getActiveProject, getGrade }) {
     root.querySelectorAll('[data-jump-vidq]').forEach((b) => {
       b.addEventListener('click', () => {
         ui.videoQuery = b.dataset.jumpVidq || getProjectVideoSeed();
-        const top = recommendTop5Videos(ui.videoQuery, getActiveProject?.());
-        if (top[0]) ui.playingVideoId = top[0].id;
+        const top = recommendVideos(ui.videoQuery, getActiveProject?.());
+        ui.playingVideoId = top[0]?.id || '';
         ui.tab = 'videos';
         render();
       });
@@ -522,16 +646,16 @@ export function mountStemTutorWidget({ getActiveProject, getGrade }) {
       e.preventDefault();
       const val = document.getElementById('tutor-video-query')?.value || '';
       ui.videoQuery = val.trim();
-      const top = recommendTop5Videos(ui.videoQuery, getActiveProject?.());
-      if (top[0]) ui.playingVideoId = top[0].id;
+      const top = recommendVideos(ui.videoQuery, getActiveProject?.());
+      ui.playingVideoId = top[0]?.id || '';
       render();
     });
 
     root.querySelectorAll('[data-vid-chip]').forEach((b) => {
       b.addEventListener('click', () => {
         ui.videoQuery = b.dataset.vidChip;
-        const top = recommendTop5Videos(ui.videoQuery, getActiveProject?.());
-        if (top[0]) ui.playingVideoId = top[0].id;
+        const top = recommendVideos(ui.videoQuery, getActiveProject?.());
+        ui.playingVideoId = top[0]?.id || '';
         render();
       });
     });
@@ -555,8 +679,8 @@ export function mountStemTutorWidget({ getActiveProject, getGrade }) {
       ui.tab = tabName;
       if (searchSeed) {
         ui.videoQuery = searchSeed;
-        const top = recommendTop5Videos(searchSeed, getActiveProject?.());
-        if (top[0]) ui.playingVideoId = top[0].id;
+        const top = recommendVideos(searchSeed, getActiveProject?.());
+        ui.playingVideoId = top[0]?.id || '';
       }
       render();
     },
