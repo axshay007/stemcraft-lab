@@ -19,6 +19,7 @@ import {
   renderAeroLabModule,
   renderAeroSyllabusPanel,
 } from './ui/infographics.js';
+import { mountStemTutorWidget } from './ui/tutorWidget.js';
 
 const STORAGE_KEY = 'stemcraft_custom_projects_v1';
 const SYLLABUS_DONE_KEY = 'stemcraft_robotics_syllabus_done_v1';
@@ -109,6 +110,7 @@ const state = {
 };
 
 let viewer = null;
+let tutorCtrl = null;
 
 function allProjects() {
   return [...PROJECTS, ...state.customProjects];
@@ -483,20 +485,31 @@ function renderWorkbenchHeader() {
       </div>
       <h2 class="wb-title">${esc(p.title)}</h2>
     </div>
-    <div class="wb-grade-switcher">
-      <label for="wb-grade-select">Adapt Grade</label>
-      <select id="wb-grade-select">
-        ${Array.from({ length: 12 }, (_, i) => {
-          const g = i + 1;
-          return `<option value="${g}" ${g === p.activeGrade ? 'selected' : ''}>Grade ${g}</option>`;
-        }).join('')}
-      </select>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-sm" id="btn-wb-doubt" type="button">💬 Ask Doubt</button>
+      <button class="btn btn-sm" id="btn-wb-videos" type="button">🎬 Top 5 Videos</button>
+      <div class="wb-grade-switcher">
+        <label for="wb-grade-select">Adapt Grade</label>
+        <select id="wb-grade-select">
+          ${Array.from({ length: 12 }, (_, i) => {
+            const g = i + 1;
+            return `<option value="${g}" ${g === p.activeGrade ? 'selected' : ''}>Grade ${g}</option>`;
+          }).join('')}
+        </select>
+      </div>
     </div>
   `;
   const archBadge = document.getElementById('archetype-badge');
   if (archBadge) {
     archBadge.textContent = `3D Assembly: ${p.archetype.charAt(0).toUpperCase() + p.archetype.slice(1)}`;
   }
+
+  document.getElementById('btn-wb-doubt')?.addEventListener('click', () => {
+    tutorCtrl?.openTab('doubt');
+  });
+  document.getElementById('btn-wb-videos')?.addEventListener('click', () => {
+    tutorCtrl?.openTab('videos', p.title);
+  });
 
   document.getElementById('wb-grade-select')?.addEventListener('change', (e) => {
     const newGrade = Number(e.target.value);
@@ -1543,3 +1556,7 @@ function bindShellEvents() {
 
 renderShell();
 checkApiHealth();
+tutorCtrl = mountStemTutorWidget({
+  getActiveProject: () => state.activeProject,
+  getGrade: () => state.grade,
+});
